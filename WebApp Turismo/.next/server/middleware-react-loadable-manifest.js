@@ -1,0 +1,1 @@
+self.__REACT_LOADABLE_MANIFEST="{\"app/page.tsx -> ../components/TouristMap\":{\"id\":\"app/page.tsx -> ../components/TouristMap\",\"files\":[\"static/css/_app-pages-browser_components_TouristMap_tsx.css\",\"static/chunks/_app-pages-browser_components_TouristMap_tsx.js\"]}}"
