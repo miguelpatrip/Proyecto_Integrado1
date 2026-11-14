@@ -31,3 +31,7 @@ Abrir http://localhost:3000
 
 ## Importante
 Los textos, fotografías, coordenadas y estados de visita son datos demostrativos. El Service Worker cachea el shell básico, no garantiza todavía el uso offline completo de mapas, imágenes o audio. No se incluyen credenciales ni conexión a Supabase.
+
+
+## Ajuste visual basado en Figma
+La pantalla de inicio se reorganizó tomando como referencia el frame “Home Turismo” (nodo 64:2118): cabecera con marca y selector de idioma, bienvenida centrada, botón verde de escaneo QR, tres tarjetas de rutas y navegación inferior. Las demás vistas y funcionalidades del prototipo se conservaron.
