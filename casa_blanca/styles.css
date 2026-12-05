@@ -1,0 +1,58 @@
+/* styles.css */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: #f3f4f6;
+}
+
+.view-section {
+    display: block;
+}
+
+.nav-btn.active {
+    color: #1e3a8a; /* Tailwind blue-900 */
+}
+
+.nav-btn {
+    transition: color 0.2s ease;
+}
+
+/* Animaciones para Modales */
+.modal-enter {
+    animation: fadeIn 0.3s ease-out forwards;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+/* Estilos específicos para el escáner QR */
+#reader {
+    width: 100%;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+#reader video {
+    object-fit: cover;
+}
+
+#real-map {
+    height: 320px;
+    width: 100%;
+    background: #dfeef9;
+}
+
+.leaflet-container {
+    height: 100%;
+    width: 100%;
+    background: #dfeef9;
+    z-index: 0;
+}
+
+.leaflet-control-zoom {
+    border: none !important;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12) !important;
+}
