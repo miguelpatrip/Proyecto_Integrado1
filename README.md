@@ -1,44 +1,72 @@
-<<<<<<< HEAD
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🏛️ Casablanca: Destino Turístico Conectado — Portal de Gestión y Analítica
 
-## Getting Started
+Plataforma web desarrollada para la **Ilustre Municipalidad de Casablanca** orientada a la captura anónima de datos turísticos, visualización de indicadores estratégicos bajo privacidad diferencial y administración de hitos patrimoniales accesibles.
 
-First, run the development server:
+---
+
+## 🎯 Propósito del Sistema
+
+El proyecto resuelve la brecha de información turística comunal mediante tres módulos diferenciados por roles de usuario (**RBAC**):
+
+1. **Módulo Prestadores de Servicios Turísticos (`/prestador/ficha`):**
+   * Permite a viñas, hoteles y restaurantes registrar encuestas demográficas anónimas de sus visitantes (procedencia, rango etario, motivación, estadía, gasto diario e intención de regreso).
+   * Valida en tiempo real el **RUT del establecimiento** mediante algoritmo **Módulo 11** y exige consentimiento informado explícito conforme a la **Ley N° 21.719** de Protección de Datos Personales.
+
+2. **Dashboard Analítico Municipal (`/admin/panel`):**
+   * Consolida KPIs estratégicos en tiempo real (total de encuestas, promedio de estadía, porcentaje de primeras visitas, motivación principal y gasto diario).
+   * Aplica **K-Anonimato ($k \ge 5$)** en las desagregaciones demográficas para impedir la reidentificación de visitantes en segmentos con menos de 5 registros.
+
+3. **Mantenedor Patrimonial y Audioguías (`/admin/hitos`):**
+   * Administración CRUD con baja lógica (`Abierto` / `Oculto`) de los atractivos turísticos y georreferenciación GPS de la comuna (Plaza de Armas, Ex Estación de Ferrocarriles, Centro Cultural, Parroquia Santa Bárbara, Mirador del Valle y Ruta Ecoturismo y Viñedos).
+   * Cumple con accesibilidad web **WCAG 2.1 Nivel AA**, integrando reproductor nativo de audioguías `.mp3` junto a su transcripción textual obligatoria.
+
+---
+
+## 🛠️ Stack Tecnológico
+
+* **Framework:** Next.js (App Router) + React + TypeScript
+* **Estilos:** Tailwind CSS (interfaz en modo claro de alto contraste)
+* **Persistencia Demo / Prototipo:** Almacenamiento local reactivo (`lib/mockDb.ts`) precargado con datos reales del Valle de Casablanca y archivos estáticos en `public/audios_Casa_blanca/`
+
+---
+
+## 🚀 Instrucciones de Ejecución Local
+
+### 1. Requisitos previos
+* Tener instalado **Node.js** (versión 18 LTS o superior).
+
+### 2. Instalación y arranque
+Abre una terminal dentro de la carpeta del proyecto (`casablanca-portal`) y ejecuta:
 
 ```bash
+# Instalar dependencias
+npm install
+
+# Iniciar servidor de desarrollo
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Luego abre en tu navegador: http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Credenciales de Prueba (Demo Evaluación)
+En la pantalla de inicio (http://localhost:3000), utiliza los accesos configurados según el perfil que desees evaluar:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Perfil Administración Municipal: Acceso completo al Dashboard de Estadísticas (/admin/panel) y Gestión de Hitos/Audioguías (/admin/hitos).
 
-## Learn More
+Perfil Prestador Turístico: Acceso exclusivo al Formulario de Captura Demográfica (/prestador/ficha) con validación de RUT chileno (Ejemplos precargados: 76.543.210-3, 77.111.222-8, 78.222.333-4).
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-=======
-# Titulo del proyecto de Casablanca
-Hola, soy la caro y esto es una prueba.
-
-# Hay que cambiarle el nombre al repositorio de Github
-Hola estoy en mi rama
->>>>>>> origin/main
+Estructura Principal del Proyecto
+Plaintext
+├── app/
+│   ├── admin/
+│   │   ├── hitos/        # Mantenedor de hitos turísticos y reproductor WCAG 2.1 AA
+│   │   └── panel/        # Dashboard analítico con regla K-Anonimato (k >= 5)
+│   ├── prestador/
+│   │   └── ficha/        # Formulario anónimo Ley N° 21.719 + validación RUT
+│   └── page.tsx          # Portal de acceso con control de roles (RBAC)
+├── lib/
+│   ├── mockDb.ts         # Base de datos local y catálogo patrimonial precargado
+│   └── rutValidator.ts   # Validación matemática de RUT (Módulo 11)
+├── public/
+│   └── audios_Casa_blanca/ # 6 relatos patrimoniales en formato .mp3
+└── types/
+    └── database.ts       # Definición estricta de interfaces TypeScript
