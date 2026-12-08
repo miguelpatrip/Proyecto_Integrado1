@@ -1,0 +1,38 @@
+# Integración continua: se ejecuta en cada push y pull request.
+# Si algo falla (tipos, estilo, pruebas o dependencias vulnerables), GitHub lo marca en rojo.
+name: CI casablanca-app
+
+on:
+  push:
+    paths: ["casablanca-app/**", ".github/workflows/ci.yml"]
+  pull_request:
+    paths: ["casablanca-app/**", ".github/workflows/ci.yml"]
+
+jobs:
+  calidad:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: casablanca-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: casablanca-app/package-lock.json
+      - run: npm ci
+      - name: Revisión de tipos (TypeScript estricto)
+        run: npm run typecheck
+      - name: Revisión de estilo (ESLint)
+        run: npm run lint
+      - name: Pruebas unitarias (Vitest)
+        run: npm test
+      - name: Auditoría de dependencias (OWASP A06)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Compilación de producción
+        run: npm run build
+        env:
+          SUPABASE_URL: https://ejemplo.supabase.co
+          SUPABASE_SECRET_KEY: clave-ficticia-solo-para-compilar
+          JWT_SECRET: clave-ficticia-solo-para-compilar-0123456789

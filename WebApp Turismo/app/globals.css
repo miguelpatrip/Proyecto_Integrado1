@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { font-size: 100%; } /* medidas relativas: respeta el tamaño de texto del sistema (WCAG 1.4.4) */
+body { @apply bg-slate-200 font-sans text-casablanca-txt1 antialiased; }
+
+:focus-visible { outline: 3px solid #0F2C59; outline-offset: 2px; }
+
+/* Escáner: el video de html5-qrcode ocupa toda la pantalla y se oculta su recuadro propio (el marco es el del diseño) */
+#lector-qr { overflow: hidden; }
+#lector-qr video { width: 100% !important; height: 100% !important; object-fit: cover; }
+#qr-shaded-region { display: none !important; }
+
+/* Reproductor del relato: pista azul y perilla dorada, como en «Player-música» */
+.rango-relato { -webkit-appearance: none; appearance: none; height: 15px; background: transparent; }
+.rango-relato::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: #0F2C59; }
+.rango-relato::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 15px; margin-top: -6px; border: 1px solid #0F2C59; border-radius: 4px; background: #F8B853; }
+.rango-relato::-moz-range-track { height: 3px; border-radius: 2px; background: #0F2C59; }
+.rango-relato::-moz-range-thumb { width: 11px; height: 15px; border: 1px solid #0F2C59; border-radius: 4px; background: #F8B853; }
+.rango-relato:disabled { opacity: 0.5; }
+
+/* Etiqueta oscura sobre el marcador del mapa («Location» de Figma) */
+.tooltip-casablanca { background: rgba(15, 15, 20, 0.88); color: #fff; border: 0; border-radius: 8px; padding: 6px 10px; font-size: 11px; font-weight: 500; box-shadow: none; white-space: normal; max-width: 217px; }
+.tooltip-casablanca::before { border-top-color: rgba(15, 15, 20, 0.88) !important; }
+
+@keyframes celebrar { 0% { transform: scale(0.96); } 60% { transform: scale(1.03); } 100% { transform: scale(1); } }
+.celebrar { animation: celebrar 600ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
