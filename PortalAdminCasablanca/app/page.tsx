@@ -34,11 +34,15 @@ export default function LoginPortalPage() {
     }
 
     if (emailLimpio.includes('admin')) {
+      localStorage.setItem('casablanca_rol', 'ADMIN');
+      localStorage.setItem('casablanca_usuario', emailLimpio);
       router.push('/admin/panel');
       return;
     }
 
     if (emailLimpio.includes('prestador')) {
+      localStorage.setItem('casablanca_rol', 'PRESTADOR');
+      localStorage.setItem('casablanca_usuario', emailLimpio);
       router.push('/prestador/ficha');
       return;
     }
