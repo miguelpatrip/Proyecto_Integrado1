@@ -3,148 +3,138 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-const USUARIOS_PRUEBA = [
-  {
-    correo: 'turismo@municipalidadcasablanca.cl',
-    password: 'Casablanca2026*',
-    rol: 'ADMIN',
-    nombre: 'Encargado Oficina de Turismo',
-    ruta: '/admin/panel',
-  },
-  {
-    correo: 'recepcion@vinacasasdelbosque.cl',
-    password: 'Prestador2026*',
-    rol: 'PRESTADOR',
-    nombre: 'Recepción Viña Casas del Bosque',
-    ruta: '/prestador',
-  },
-];
-
 export default function LoginPortalPage() {
   const router = useRouter();
   const [correo, setCorreo] = useState('');
   const [password, setPassword] = useState('');
-  const [mostrarClave, setMostrarClave] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
+  const [mostrarPass, setMostrarPass] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleLogin = (e: React.FormEvent) => {
+  const cargarPrestador = () => {
+    setError('');
+    setCorreo('prestador@casablanca.cl');
+    setPassword('Casablanca2026*');
+  };
+
+  const cargarAdmin = () => {
+    setError('');
+    setCorreo('admin@municipalidadcasablanca.cl');
+    setPassword('AdminCasablanca2026*');
+  };
+
+  const handleIniciarSesion = (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMsg('');
+    setError('');
 
-    const usuarioValido = USUARIOS_PRUEBA.find(
-      (u) => u.correo.toLowerCase() === correo.trim().toLowerCase() && u.password === password
-    );
+    const emailLimpio = correo.trim().toLowerCase();
 
-    if (!usuarioValido) {
-      setErrorMsg('Credenciales incorrectas o usuario no autorizado en el portal municipal.');
+    if (!emailLimpio || !password.trim()) {
+      setError('Ingresa un correo y contraseña o usa los botones de carga rápida.');
       return;
     }
 
-    localStorage.setItem('casablanca_rol', usuarioValido.rol);
-    localStorage.setItem('casablanca_usuario', usuarioValido.nombre);
-    router.push(usuarioValido.ruta);
-  };
+    if (emailLimpio.includes('admin')) {
+      router.push('/admin/panel');
+      return;
+    }
 
-  const autocompletarPerfil = (tipo: 'ADMIN' | 'PRESTADOR') => {
-    const u = USUARIOS_PRUEBA.find((item) => item.rol === tipo)!;
-    setCorreo(u.correo);
-    setPassword(u.password);
-    setErrorMsg('');
+    if (emailLimpio.includes('prestador')) {
+      router.push('/prestador/ficha');
+      return;
+    }
+
+    setError('Credenciales no reconocidas. Usa los botones inferiores de prueba (QA).');
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F4F7FA]">
-      <header className="bg-[#0F2C59] text-white px-6 py-4 flex flex-wrap justify-between items-center gap-2">
-        <h1 className="font-bold text-lg">MUNICIPALIDAD DE CASABLANCA — Destino Turístico Conectado</h1>
-        <span className="bg-[#1A7F3C] text-white text-xs font-semibold px-3 py-1.5 rounded-full">
-          🔒 Control de Acceso RBAC Activo
-        </span>
+    <main className="min-h-screen bg-slate-100 flex flex-col">
+      <header className="bg-[#0b2559] text-white px-6 py-4 shadow">
+        <h1 className="text-lg font-bold tracking-wide">
+          MUNICIPALIDAD DE CASABLANCA — Destino Turístico Conectado
+        </h1>
       </header>
 
-      <main className="flex-1 flex items-center justify-center p-4">
-        <div className="bg-white w-full max-w-md rounded-xl shadow-md border border-slate-200 p-8">
-          <div className="bg-[#0F2C59] text-white text-center py-3 rounded-lg font-bold mb-6">
+      <div className="flex-1 flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white rounded-2xl shadow-lg border border-slate-200 p-7 space-y-6">
+          <div className="bg-[#0b2559] text-white text-center font-bold py-3.5 rounded-xl tracking-wide">
             ACCESO AL PORTAL DE TURISMO
           </div>
 
-          {errorMsg && (
-            <div role="alert" className="bg-red-50 border border-red-400 text-red-700 px-4 py-3 rounded-lg text-sm mb-4">
-              ⚠️ {errorMsg}
-            </div>
-          )}
-
-          <form onSubmit={handleLogin} className="space-y-4">
+          <form onSubmit={handleIniciarSesion} className="space-y-4">
             <div>
-              <label htmlFor="correo" className="block text-sm font-bold text-[#334155] mb-1">
+              <label className="block text-sm font-bold text-slate-800 mb-1">
                 Correo electrónico *
               </label>
               <input
-                id="correo"
                 type="email"
                 required
                 value={correo}
                 onChange={(e) => setCorreo(e.target.value)}
                 placeholder="usuario@municipalidadcasablanca.cl"
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-[#F4F7FA]"
+                className="w-full bg-slate-100 border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-800"
               />
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-sm font-bold text-[#334155] mb-1">
+              <label className="block text-sm font-bold text-slate-800 mb-1">
                 Contraseña *
               </label>
               <div className="flex gap-2">
                 <input
-                  id="password"
-                  type={mostrarClave ? 'text' : 'password'}
+                  type={mostrarPass ? 'text' : 'password'}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-[#F4F7FA]"
+                  className="flex-1 bg-slate-100 border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-800"
                 />
                 <button
                   type="button"
-                  onClick={() => setMostrarClave(!mostrarClave)}
-                  className="bg-[#F8B853] text-[#0F2C59] font-bold px-3 rounded-lg text-sm cursor-pointer"
+                  onClick={() => setMostrarPass(!mostrarPass)}
+                  className="bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold text-sm px-4 rounded-xl transition"
                 >
-                  {mostrarClave ? 'Ocultar' : 'Mostrar'}
+                  {mostrarPass ? 'Ocultar' : 'Mostrar'}
                 </button>
               </div>
             </div>
 
+            {error && (
+              <p className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 p-2.5 rounded-lg">
+                {error}
+              </p>
+            )}
+
             <button
               type="submit"
-              className="w-full bg-[#1A7F3C] hover:bg-[#156931] text-white font-bold py-3 rounded-lg cursor-pointer"
+              className="w-full bg-[#15803d] hover:bg-emerald-800 text-white font-bold py-3.5 rounded-xl transition shadow-sm"
             >
               INICIAR SESIÓN
             </button>
           </form>
 
-          {/* Selector de Cuentas de Prueba para Evaluación */}
-          <div className="mt-6 pt-4 border-t border-slate-200 space-y-2">
-            <p className="text-xs font-bold text-slate-500 text-center">
+          <div className="border-t border-slate-200 pt-4">
+            <p className="text-center text-xs font-bold uppercase tracking-wider text-slate-800 mb-3">
               CARGAR CREDENCIALES DE PRUEBA (QA):
             </p>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
-                onClick={() => autocompletarPerfil('PRESTADOR')}
-                className="bg-[#0F2C59] text-white text-xs font-bold py-2 px-3 rounded cursor-pointer"
+                onClick={cargarPrestador}
+                className="bg-[#0b2559] hover:bg-blue-900 text-white text-xs font-bold py-3 px-2 rounded-xl transition"
               >
                 1. Cargar Prestador Local
               </button>
               <button
                 type="button"
-                onClick={() => autocompletarPerfil('ADMIN')}
-                className="bg-[#F8B853] text-[#0F2C59] text-xs font-bold py-2 px-3 rounded cursor-pointer"
+                onClick={cargarAdmin}
+                className="bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs font-bold py-3 px-2 rounded-xl transition"
               >
                 2. Cargar Admin Municipal
               </button>
             </div>
           </div>
         </div>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }
