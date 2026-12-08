@@ -8,7 +8,7 @@ export default async function Hero() {
     <section className="relative overflow-hidden px-[85px] py-[60px] max-[400px]:px-10">
       {/* Imagen de fondo al 10 % de opacidad: reemplazar public/images/hero.svg por la de Figma */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/images/hero.svg" alt="" className="absolute inset-0 h-full w-full object-cover opacity-10" />
+      <img src="/images/hero.jpg" alt="" className="absolute inset-0 h-full w-full object-cover opacity-10" />
       <div className="relative mx-auto flex w-full max-w-[219px] flex-col items-center gap-4">
         <h2 className="text-center text-2xl leading-8 text-casablanca-txt1">{t("bienvenida")}</h2>
         <p className="text-center text-base leading-6 text-casablanca-txt2">{t("subtitulo")}</p>

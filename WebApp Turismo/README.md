@@ -8,11 +8,18 @@ con el stack de la sección 4.4 del informe **Ev2**: Next.js 14 (App Router) · 
 
 ## Puesta en marcha
 ```bash
+cd "WebApp Turismo"
 cp .env.example .env.local     # NEXT_PUBLIC_USE_MOCKS=true usa datos de ejemplo
 npm install
 npm run dev
 ```
 El Service Worker solo funciona en producción: `npm run build && npm start`.
+
+## Pruebas
+```bash
+cd "WebApp Turismo"
+npm run build
+```
 
 ## Pantallas (wireframes → rutas)
 | Wireframe | Ruta | Archivo principal |
@@ -65,3 +72,24 @@ Los íconos de interfaz salen de `@mynaui/icons-react` (los mismos del diseño),
 
 ## Pendiente
 Pruebas, CI, el módulo `(prestador)`/`(admin)` y las coordenadas exactas de la Plaza de Armas (`src/lib/geo.ts`).
+
+---
+
+## 4. Solución de problemas comunes
+
+### La aplicación muestra una pantalla en blanco en `localhost:3000`
+
+* **Síntoma:** El servidor arranca sin errores al ejecutar `npm run dev`, pero al abrir `http://localhost:3000` en el navegador normal la página aparece completamente en blanco (mientras que en una ventana de incógnito sí carga correctamente).
+* **Causa:** Un **Service Worker** o caché de una versión anterior de la aplicación quedó guardado en el navegador para `localhost:3000`, intentando cargar archivos antiguos que ya no existen.
+
+#### Cómo solucionarlo (Chrome / Edge / Firefox)
+1. **Confirma el diagnóstico:** Abre `http://localhost:3000` en una ventana de incógnito. Si ahí funciona bien, el problema es la caché local del navegador.
+2. **Anula el registro del Service Worker:**
+   * En tu navegador normal, abre `http://localhost:3000` y presiona `Cmd + Option + I` (Mac) o `F12` (Windows) para abrir **Inspeccionar**.
+   * Ve a la pestaña **Aplicación** (*Application*) → **Service Workers**.
+   * Si aparece alguno registrado para `localhost:3000`, haz clic en **Anular registro** (*Unregister*).
+3. **Borra los datos del sitio local:**
+   * Haz clic en el ícono de ajustes a la izquierda de la barra de direcciones (`localhost:3000`).
+   * Entra a **Configuración de sitios** (*Site settings*) y haz clic en **Borrar datos** (*Delete data*).
+4. **Haz una recarga forzada:**
+   * Vuelve a la pestaña de `http://localhost:3000` y presiona `Cmd + Shift + R` (Mac) o `Ctrl + Shift + R` (Windows).
