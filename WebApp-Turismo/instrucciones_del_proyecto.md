@@ -29,7 +29,7 @@ git status
 Entra a la carpeta de la aplicación e inicia el servidor de desarrollo *(verifica que el nombre de la carpeta coincida exactamente con el de tu repositorio)*:
 
 ```bash
-cd "WebApp Turismo"
+cd "WebApp-Turismo"
 
 # Instala las dependencias (solo es necesario la primera vez o si alguien agregó librerías nuevas)
 npm install
