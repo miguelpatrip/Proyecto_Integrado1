@@ -8,7 +8,7 @@ con el stack de la sección 4.4 del informe **Ev2**: Next.js 14 (App Router) · 
 
 ## Puesta en marcha
 ```bash
-cd "WebApp Turismo"
+cd "WebApp-Turismo"
 cp .env.example .env.local     # NEXT_PUBLIC_USE_MOCKS=true usa datos de ejemplo
 npm install
 npm run dev
@@ -17,7 +17,7 @@ El Service Worker solo funciona en producción: `npm run build && npm start`.
 
 ## Pruebas
 ```bash
-cd "WebApp Turismo"
+cd "WebApp-Turismo"
 npm run build
 ```
 
