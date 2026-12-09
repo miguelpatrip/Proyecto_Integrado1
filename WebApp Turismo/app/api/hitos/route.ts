@@ -1,9 +1,18 @@
-import { NextResponse } from "next/server";
+import { errorInterno, json } from "@/lib/server/respuestas";
+import { lugarSchema } from "@/lib/server/esquemas";
+import { TuristaRepository } from "@/lib/server/TuristaRepository";
+
+export const dynamic = "force-dynamic";
 
 /**
  * GET /api/hitos  →  Lugar[]   (ver src/types/turista.ts)
- * TODO(backend): puntos_interes ACTIVOS de rutas ACTIVAS, con nombre/categoría de su ruta y horario del día.
+ * Hitos ACTIVOS de rutas ACTIVAS, con nombre y categoría de su ruta y horario del día.
  */
 export async function GET() {
-  return NextResponse.json({ error: "Pendiente de implementar (backend)" }, { status: 501 });
+  try {
+    const lugares = await new TuristaRepository().listarLugares();
+    return json(200, lugarSchema.array().parse(lugares), "public, s-maxage=60, stale-while-revalidate=300");
+  } catch (e) {
+    return errorInterno(e);
+  }
 }

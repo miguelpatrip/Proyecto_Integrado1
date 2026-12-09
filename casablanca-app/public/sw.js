@@ -1,5 +1,5 @@
 /* Service Worker de Casablanca: modo sin conexión para la guía del turista. */
-const VERSION = "cb-v1";
+const VERSION = "cb-v2";
 const PAGINAS = "cb-paginas";
 const MEDIA = "cb-media";
 const ESTATICOS = `cb-estaticos-${VERSION}`;
@@ -46,13 +46,13 @@ self.addEventListener("fetch", (e) => {
   if (url.pathname.startsWith("/api/") && url.pathname !== "/api/hitos") return;
 
   // Audios: si el navegador pide un trozo y ya está guardado, se responde desde la caché
-  if (url.pathname.startsWith("/audios/")) {
+  if (url.pathname.startsWith("/media/audios/")) {
     if (req.headers.has("range")) e.respondWith(respuestaParcial(req));
     return;
   }
 
   // Imágenes y archivos de Next: primero caché, si no hay, red (y se guarda)
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/hitos/") || url.pathname.startsWith("/icons/")) {
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/media/hitos/") || url.pathname.startsWith("/media/escudo") || url.pathname.startsWith("/icons/")) {
     e.respondWith(
       caches.match(req).then((c) => c || fetch(req).then((r) => {
         const copia = r.clone();
