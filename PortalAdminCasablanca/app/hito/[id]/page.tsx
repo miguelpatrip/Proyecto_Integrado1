@@ -114,7 +114,7 @@ function ContenidoFichaHito() {
             href={mapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="block w-full text-center bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 px-4 rounded-xl transition shadow-sm"
+            className="block w-full text-center bg-[#1A7F3C] hover:bg-emerald-800 text-white font-semibold py-3 px-4 rounded-xl transition shadow-sm"
           >
             Ver ficha y fotos en Google Maps
           </a>
