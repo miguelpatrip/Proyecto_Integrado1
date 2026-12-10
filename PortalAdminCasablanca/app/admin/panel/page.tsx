@@ -1,10 +1,31 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { obtenerFichasLocal, obtenerHitosLocal, FichaGuardada } from '@/lib/mockDb';
-import { PuntoInteres } from '@/types/database';
+
+interface FichaDemografica {
+  id: string;
+  rut_establecimiento: string | null;
+  procedencia: string;
+  rango_etario: string;
+  sexo_voluntario: string | null;
+  motivo_visita: string;
+  dias_estadia: number;
+  gasto_diario: string | null;
+  primera_visita: boolean | null;
+  intencion_regreso: string | null;
+  fecha_registro: string | null;
+}
+
+interface HitoDashboard {
+  id: string;
+  codigo_qr: string;
+  nombre: string;
+  ruta_turistica: string;
+  estado: 'ACTIVO' | 'INACTIVO';
+  lecturas_qr: number;
+}
 
 interface DatoBarra {
   etiqueta: string;
@@ -12,10 +33,10 @@ interface DatoBarra {
   porcentaje: number;
 }
 
-function agruparPorCampo(lista: FichaGuardada[], campo: keyof FichaGuardada): DatoBarra[] {
+function agruparPorCampo(lista: FichaDemografica[], campo: keyof FichaDemografica): DatoBarra[] {
   const conteo: Record<string, number> = {};
   lista.forEach((item) => {
-    const valor = String(item[campo]);
+    const valor = String(item[campo] || 'No informado');
     conteo[valor] = (conteo[valor] || 0) + 1;
   });
 
@@ -31,22 +52,22 @@ function agruparPorCampo(lista: FichaGuardada[], campo: keyof FichaGuardada): Da
 export default function DashboardMunicipalPage() {
   const router = useRouter();
   const [paisFiltro, setPaisFiltro] = useState('TODOS');
+  const [cargando, setCargando] = useState(true);
+  const [todasLasFichas, setTodasLasFichas] = useState<FichaDemografica[]>([]);
   const [totalEncuestas, setTotalEncuestas] = useState(0);
   const [lecturasQrTotales, setLecturasQrTotales] = useState(0);
   const [estadiaPromedio, setEstadiaPromedio] = useState(0);
   const [porcentajePorElDia, setPorcentajePorElDia] = useState(0);
   const [avisoPrivacidad, setAvisoPrivacidad] = useState('');
 
-  // Estados para los gráficos dinámicos
   const [datosMotivacion, setDatosMotivacion] = useState<DatoBarra[]>([]);
   const [datosGasto, setDatosGasto] = useState<DatoBarra[]>([]);
   const [datosEdad, setDatosEdad] = useState<DatoBarra[]>([]);
   const [datosOrigen, setDatosOrigen] = useState<DatoBarra[]>([]);
   const [porcentajePrimeraVisita, setPorcentajePrimeraVisita] = useState(0);
   const [porcentajeRetornoAlto, setPorcentajeRetornoAlto] = useState(0);
-  const [hitosRanking, setHitosRanking] = useState<PuntoInteres[]>([]);
+  const [hitosRanking, setHitosRanking] = useState<HitoDashboard[]>([]);
 
-  // Guardia de Seguridad RBAC
   useEffect(() => {
     const rol = localStorage.getItem('casablanca_rol');
     if (rol !== 'ADMIN') {
@@ -54,20 +75,44 @@ export default function DashboardMunicipalPage() {
     }
   }, [router]);
 
-  const cargarEstadisticas = () => {
-    setAvisoPrivacidad('');
-    const todas = obtenerFichasLocal();
-    const hitos = obtenerHitosLocal();
+  const obtenerDatosDesdeSupabase = useCallback(async () => {
+    setCargando(true);
+    try {
+      const res = await fetch('/api/dashboard', { cache: 'no-store' });
+      const data = await res.json();
 
-    setHitosRanking([...hitos].sort((a, b) => b.lecturas_qr - a.lecturas_qr));
-    setLecturasQrTotales(hitos.reduce((acc, h) => acc + h.lecturas_qr, 0));
+      if (res.ok) {
+        const hitos: HitoDashboard[] = data.hitos ?? [];
+        const fichas: FichaDemografica[] = data.fichas ?? [];
+
+        setHitosRanking([...hitos].sort((a, b) => b.lecturas_qr - a.lecturas_qr));
+        setLecturasQrTotales(hitos.reduce((acc, h) => acc + h.lecturas_qr, 0));
+        setTodasLasFichas(fichas);
+      } else {
+        setAvisoPrivacidad(`Error al consultar métricas en Supabase: ${data.error}`);
+      }
+    } catch {
+      setAvisoPrivacidad('No se pudo conectar con el servidor de analítica.');
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    obtenerDatosDesdeSupabase();
+  }, [obtenerDatosDesdeSupabase]);
+
+  useEffect(() => {
+    if (cargando) return;
+    setAvisoPrivacidad('');
 
     const filtradas =
       paisFiltro === 'TODOS'
-        ? todas
-        : todas.filter((f) => f.procedencia.toLowerCase().includes(paisFiltro.toLowerCase()));
+        ? todasLasFichas
+        : todasLasFichas.filter((f) =>
+            f.procedencia.toLowerCase().includes(paisFiltro.toLowerCase())
+          );
 
-    // Regla K-Anonimato (k >= 5): protege la privacidad bajo Ley N° 21.719
     if (filtradas.length > 0 && filtradas.length < 5) {
       setTotalEncuestas(0);
       setAvisoPrivacidad(
@@ -84,28 +129,25 @@ export default function DashboardMunicipalPage() {
 
     setTotalEncuestas(filtradas.length);
 
-    const sumaDias = filtradas.reduce((acc, r) => acc + r.dias_estadia, 0);
+    const sumaDias = filtradas.reduce((acc, r) => acc + Number(r.dias_estadia || 0), 0);
     setEstadiaPromedio(Number((sumaDias / filtradas.length).toFixed(1)));
 
-    const porElDia = filtradas.filter((r) => r.dias_estadia === 0).length;
+    const porElDia = filtradas.filter((r) => Number(r.dias_estadia) === 0).length;
     setPorcentajePorElDia(Math.round((porElDia / filtradas.length) * 100));
 
-    const primeras = filtradas.filter((r) => r.primera_visita).length;
+    const primeras = filtradas.filter((r) => Boolean(r.primera_visita)).length;
     setPorcentajePrimeraVisita(Math.round((primeras / filtradas.length) * 100));
 
-    const retornoAlto = filtradas.filter((r) => r.intencion_regreso.startsWith('Alta')).length;
+    const retornoAlto = filtradas.filter((r) =>
+      (r.intencion_regreso || '').startsWith('Alta')
+    ).length;
     setPorcentajeRetornoAlto(Math.round((retornoAlto / filtradas.length) * 100));
 
-    // Agrupaciones para gráficos
-    setDatosMotivacion(agruparPorCampo(filtradas, 'motivacion_visita'));
+    setDatosMotivacion(agruparPorCampo(filtradas, 'motivo_visita'));
     setDatosGasto(agruparPorCampo(filtradas, 'gasto_diario'));
-    setDatosEdad(agruparPorCampo(filtradas, 'rango_edad'));
+    setDatosEdad(agruparPorCampo(filtradas, 'rango_etario'));
     setDatosOrigen(agruparPorCampo(filtradas, 'procedencia'));
-  };
-
-  useEffect(() => {
-    cargarEstadisticas();
-  }, [paisFiltro]);
+  }, [paisFiltro, todasLasFichas, cargando]);
 
   const cerrarSesion = () => {
     localStorage.removeItem('casablanca_rol');
@@ -113,19 +155,27 @@ export default function DashboardMunicipalPage() {
     router.push('/');
   };
 
+  const contarPorPais = (clave: string) =>
+    todasLasFichas.filter((f) => f.procedencia.toLowerCase().includes(clave.toLowerCase())).length;
+
   const maxQr = hitosRanking.length > 0 ? Math.max(...hitosRanking.map((h) => h.lecturas_qr), 1) : 1;
 
   return (
     <div className="min-h-screen flex bg-[#F4F7FA] text-[#111827]">
-      {/* Menú Lateral Institucional */}
       <aside className="w-64 bg-[#0F2C59] text-white flex flex-col justify-between p-5 shrink-0">
         <div>
           <h1 className="font-bold text-lg mb-8">🏛️ MUNI CASABLANCA</h1>
           <nav className="space-y-2">
-            <Link href="/admin/panel" className="block bg-[#1A7F3C] px-4 py-2.5 rounded-lg font-bold text-sm text-white">
+            <Link
+              href="/admin/panel"
+              className="block bg-[#1A7F3C] px-4 py-2.5 rounded-lg font-bold text-sm text-white"
+            >
               📊 Estadísticas de Turismo
             </Link>
-            <Link href="/admin/hitos" className="block hover:bg-white/10 px-4 py-2.5 rounded-lg text-sm text-white">
+            <Link
+              href="/admin/hitos"
+              className="block hover:bg-white/10 px-4 py-2.5 rounded-lg text-sm text-white"
+            >
               📍 Gestionar Rutas y Lugares
             </Link>
           </nav>
@@ -136,22 +186,33 @@ export default function DashboardMunicipalPage() {
         </div>
       </aside>
 
-      {/* Contenido Principal */}
       <main className="flex-1 p-8 space-y-6">
         <div className="flex flex-wrap justify-between items-center gap-4">
           <div>
-            <h2 className="text-2xl font-bold text-[#0F2C59]">Resumen de Visitas y Estadísticas Comunales</h2>
-            <p className="text-sm text-slate-600">Observatorio Turístico Inteligente — Datos 100% Anonimizados</p>
+            <h2 className="text-2xl font-bold text-[#0F2C59]">
+              Resumen de Visitas y Estadísticas Comunales
+            </h2>
+            <p className="text-sm text-slate-600">
+              Observatorio Turístico Inteligente — Datos 100% Anonimizados en Supabase
+            </p>
           </div>
-          <button
-            onClick={cerrarSesion}
-            className="bg-[#F8B853] hover:bg-amber-400 text-[#0F2C59] font-bold px-4 py-2 rounded-lg text-sm cursor-pointer"
-          >
-            Cerrar Sesión
-          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={obtenerDatosDesdeSupabase}
+              className="bg-white hover:bg-slate-100 text-[#0F2C59] border border-slate-300 font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer"
+            >
+              ↻ Actualizar
+            </button>
+            <button
+              onClick={cerrarSesion}
+              className="bg-[#F8B853] hover:bg-amber-400 text-[#0F2C59] font-bold px-4 py-2 rounded-lg text-sm cursor-pointer"
+            >
+              Cerrar Sesión
+            </button>
+          </div>
         </div>
 
-        {/* Barra de Filtros */}
         <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-wrap items-end justify-between gap-4 shadow-sm">
           <div>
             <label className="block text-xs font-bold text-[#0F2C59] mb-1">
@@ -162,25 +223,31 @@ export default function DashboardMunicipalPage() {
               onChange={(e) => setPaisFiltro(e.target.value)}
               className="p-2.5 rounded-lg border border-[#0F2C59] text-sm font-medium bg-[#F4F7FA] text-[#111827]"
             >
-              <option value="TODOS">Todos los orígenes (18 registros)</option>
-              <option value="Chile">Chile (11 registros — Cumple K ≥ 5)</option>
-              <option value="Brasil">Brasil (3 registros — Prueba bloqueo K &lt; 5)</option>
-              <option value="Argentina">Argentina (2 registros — Prueba bloqueo K &lt; 5)</option>
+              <option value="TODOS">Todos los orígenes ({todasLasFichas.length} registros)</option>
+              <option value="Chile">Chile ({contarPorPais('Chile')} registros)</option>
+              <option value="Brasil">Brasil ({contarPorPais('Brasil')} registros)</option>
+              <option value="Argentina">Argentina ({contarPorPais('Argentina')} registros)</option>
             </select>
           </div>
 
           <span className="text-xs font-semibold bg-green-100 text-[#1A7F3C] px-3 py-1.5 rounded-full">
-            ✅ Datos sincronizados en tiempo real con Prestadores
+            ✅ Sincronizado con PostgreSQL y PWA Turista
           </span>
         </div>
 
-        {avisoPrivacidad ? (
-          <div role="alert" className="bg-amber-50 border-2 border-[#F8B853] text-[#0F2C59] p-6 rounded-xl font-bold shadow-sm">
+        {cargando ? (
+          <div className="bg-white p-8 rounded-xl border border-slate-200 text-center text-sm text-slate-600">
+            Cargando métricas desde Supabase...
+          </div>
+        ) : avisoPrivacidad ? (
+          <div
+            role="alert"
+            className="bg-amber-50 border-2 border-[#F8B853] text-[#0F2C59] p-6 rounded-xl font-bold shadow-sm"
+          >
             🛡️ {avisoPrivacidad}
           </div>
         ) : (
           <>
-            {/* Fila 1: 4 Tarjetas KPI Principales */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
                 <p className="text-xs font-bold text-slate-500 uppercase">Encuestas en Recepción</p>
@@ -189,8 +256,10 @@ export default function DashboardMunicipalPage() {
               </div>
               <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
                 <p className="text-xs font-bold text-slate-500 uppercase">Lecturas Códigos QR</p>
-                <p className="text-3xl font-extrabold text-[#1A7F3C] mt-2">{lecturasQrTotales.toLocaleString('es-CL')}</p>
-                <p className="text-xs text-slate-500 mt-1">Escaneos en tótems patrimoniales</p>
+                <p className="text-3xl font-extrabold text-[#1A7F3C] mt-2">
+                  {lecturasQrTotales.toLocaleString('es-CL')}
+                </p>
+                <p className="text-xs text-slate-500 mt-1">Escaneos reales en PWA Turista</p>
               </div>
               <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
                 <p className="text-xs font-bold text-slate-500 uppercase">Estadía Promedio</p>
@@ -204,18 +273,22 @@ export default function DashboardMunicipalPage() {
               </div>
             </div>
 
-            {/* Fila 2: Gráficos de Motivación y Gasto Diario */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Gráfico 1: Motivación de la Visita */}
               <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-                <h3 className="font-bold text-base text-[#0F2C59] mb-1">🍷 Motivación Principal de la Visita</h3>
-                <p className="text-xs text-slate-500 mb-4">Distribución porcentual según encuestas en recepción</p>
+                <h3 className="font-bold text-base text-[#0F2C59] mb-1">
+                  🏷️ Motivación Principal de la Visita
+                </h3>
+                <p className="text-xs text-slate-500 mb-4">
+                  Distribución porcentual según encuestas en recepción
+                </p>
                 <div className="space-y-4">
                   {datosMotivacion.map((item) => (
                     <div key={item.etiqueta}>
                       <div className="flex justify-between text-xs font-bold mb-1">
                         <span>{item.etiqueta}</span>
-                        <span className="text-[#0F2C59]">{item.cantidad} visitas ({item.porcentaje}%)</span>
+                        <span className="text-[#0F2C59]">
+                          {item.cantidad} visitas ({item.porcentaje}%)
+                        </span>
                       </div>
                       <div className="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
                         <div
@@ -228,16 +301,21 @@ export default function DashboardMunicipalPage() {
                 </div>
               </div>
 
-              {/* Gráfico 2: Gasto Diario Estimado */}
               <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-                <h3 className="font-bold text-base text-[#0F2C59] mb-1">💰 Gasto Diario Estimado por Turista</h3>
-                <p className="text-xs text-slate-500 mb-4">Impacto económico directo en comercio y viñas locales</p>
+                <h3 className="font-bold text-base text-[#0F2C59] mb-1">
+                  💰 Gasto Diario Estimado por Turista
+                </h3>
+                <p className="text-xs text-slate-500 mb-4">
+                  Impacto económico directo en comercio y viñas locales
+                </p>
                 <div className="space-y-4">
                   {datosGasto.map((item) => (
                     <div key={item.etiqueta}>
                       <div className="flex justify-between text-xs font-bold mb-1">
                         <span>{item.etiqueta}</span>
-                        <span className="text-[#1A7F3C]">{item.cantidad} personas ({item.porcentaje}%)</span>
+                        <span className="text-[#1A7F3C]">
+                          {item.cantidad} personas ({item.porcentaje}%)
+                        </span>
                       </div>
                       <div className="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
                         <div
@@ -251,12 +329,14 @@ export default function DashboardMunicipalPage() {
               </div>
             </div>
 
-            {/* Fila 3: Rango Etario, Origen y Fidelización */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* Gráfico 3: Rango Etario */}
               <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-                <h3 className="font-bold text-base text-[#0F2C59] mb-1">👥 Perfil por Rango Etario</h3>
-                <p className="text-xs text-slate-500 mb-4">Segmentación demográfica de visitantes</p>
+                <h3 className="font-bold text-base text-[#0F2C59] mb-1">
+                  👥 Perfil por Rango Etario
+                </h3>
+                <p className="text-xs text-slate-500 mb-4">
+                  Segmentación demográfica de visitantes
+                </p>
                 <div className="space-y-3">
                   {datosEdad.map((item) => (
                     <div key={item.etiqueta}>
@@ -275,16 +355,21 @@ export default function DashboardMunicipalPage() {
                 </div>
               </div>
 
-              {/* Gráfico 4: Origen Geográfico */}
               <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-                <h3 className="font-bold text-base text-[#0F2C59] mb-1">🌎 Procedencia de Visitantes</h3>
-                <p className="text-xs text-slate-500 mb-4">Turismo nacional vs. receptivo extranjero</p>
+                <h3 className="font-bold text-base text-[#0F2C59] mb-1">
+                  🌎 Procedencia de Visitantes
+                </h3>
+                <p className="text-xs text-slate-500 mb-4">
+                  Turismo nacional vs. receptivo extranjero
+                </p>
                 <div className="space-y-3">
                   {datosOrigen.map((item) => (
                     <div key={item.etiqueta}>
                       <div className="flex justify-between text-xs font-bold mb-1">
                         <span>{item.etiqueta}</span>
-                        <span>{item.cantidad} ({item.porcentaje}%)</span>
+                        <span>
+                          {item.cantidad} ({item.porcentaje}%)
+                        </span>
                       </div>
                       <div className="w-full bg-slate-200 rounded-full h-2.5">
                         <div
@@ -297,30 +382,45 @@ export default function DashboardMunicipalPage() {
                 </div>
               </div>
 
-              {/* Indicadores de Fidelización y Retorno */}
               <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
                 <div>
-                  <h3 className="font-bold text-base text-[#0F2C59] mb-1">🔄 Fidelización e Intención de Regreso</h3>
+                  <h3 className="font-bold text-base text-[#0F2C59] mb-1">
+                    🔄 Fidelización e Intención de Regreso
+                  </h3>
                   <p className="text-xs text-slate-500 mb-4">Métricas clave para postulación FNDR</p>
 
                   <div className="space-y-4">
                     <div className="bg-[#F4F7FA] p-3.5 rounded-lg border border-slate-200">
                       <div className="flex justify-between items-center">
-                        <span className="text-xs font-bold text-[#334155]">Primera Visita a Casablanca</span>
-                        <span className="text-lg font-extrabold text-[#0F2C59]">{porcentajePrimeraVisita}%</span>
+                        <span className="text-xs font-bold text-[#334155]">
+                          Primera Visita a Casablanca
+                        </span>
+                        <span className="text-lg font-extrabold text-[#0F2C59]">
+                          {porcentajePrimeraVisita}%
+                        </span>
                       </div>
                       <div className="w-full bg-slate-300 rounded-full h-2 mt-2">
-                        <div className="bg-[#0F2C59] h-2 rounded-full" style={{ width: `${porcentajePrimeraVisita}%` }} />
+                        <div
+                          className="bg-[#0F2C59] h-2 rounded-full"
+                          style={{ width: `${porcentajePrimeraVisita}%` }}
+                        />
                       </div>
                     </div>
 
                     <div className="bg-[#F4F7FA] p-3.5 rounded-lg border border-slate-200">
                       <div className="flex justify-between items-center">
-                        <span className="text-xs font-bold text-[#334155]">Alta Intención de Regreso</span>
-                        <span className="text-lg font-extrabold text-[#1A7F3C]">{porcentajeRetornoAlto}%</span>
+                        <span className="text-xs font-bold text-[#334155]">
+                          Alta Intención de Regreso
+                        </span>
+                        <span className="text-lg font-extrabold text-[#1A7F3C]">
+                          {porcentajeRetornoAlto}%
+                        </span>
                       </div>
                       <div className="w-full bg-slate-300 rounded-full h-2 mt-2">
-                        <div className="bg-[#1A7F3C] h-2 rounded-full" style={{ width: `${porcentajeRetornoAlto}%` }} />
+                        <div
+                          className="bg-[#1A7F3C] h-2 rounded-full"
+                          style={{ width: `${porcentajeRetornoAlto}%` }}
+                        />
                       </div>
                     </div>
                   </div>
@@ -332,10 +432,13 @@ export default function DashboardMunicipalPage() {
               </div>
             </div>
 
-            {/* Fila 4: Ranking de Escaneos QR por Punto de Interés */}
             <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-              <h3 className="font-bold text-base text-[#0F2C59] mb-1">📲 Ranking de Lecturas QR por Punto de Interés</h3>
-              <p className="text-xs text-slate-500 mb-4">Trazabilidad territorial sincronizada con el catálogo de hitos</p>
+              <h3 className="font-bold text-base text-[#0F2C59] mb-1">
+                📲 Ranking de Lecturas QR por Punto de Interés
+              </h3>
+              <p className="text-xs text-slate-500 mb-4">
+                Trazabilidad territorial sincronizada con el catálogo de hitos y visitas de la PWA
+              </p>
               <div className="space-y-3">
                 {hitosRanking.map((hito) => (
                   <div key={hito.id} className="grid grid-cols-1 md:grid-cols-12 items-center gap-2">
@@ -343,7 +446,9 @@ export default function DashboardMunicipalPage() {
                       <span>{hito.nombre}</span>
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] ${
-                          hito.estado === 'Abierto' ? 'bg-green-100 text-[#1A7F3C]' : 'bg-slate-200 text-slate-600'
+                          hito.estado === 'ACTIVO'
+                            ? 'bg-green-100 text-[#1A7F3C]'
+                            : 'bg-slate-200 text-slate-600'
                         }`}
                       >
                         {hito.estado}

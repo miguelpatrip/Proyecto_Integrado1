@@ -3,24 +3,29 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { validarRutChileno, formatearRut } from '@/lib/rutValidator';
-import { ESTABLECIMIENTOS_VALIDOS, guardarFichaLocal } from '@/lib/mockDb';
+
+const ESTABLECIMIENTOS_AUTORIZADOS = [
+  { rut: '76.543.210-3', nombre: 'Viña Casas del Bosque' },
+  { rut: '77.111.222-8', nombre: 'Hotel Boutique Casablanca' },
+  { rut: '78.222.333-4', nombre: 'Restaurante Tanino' },
+];
 
 export default function RegistroPrestadorPage() {
   const router = useRouter();
   const [rutEstablecimiento, setRutEstablecimiento] = useState('76.543.210-3');
   const [errorRut, setErrorRut] = useState('');
   const [procedencia, setProcedencia] = useState('Chile (Región Metropolitana)');
-  const [rangoEdad, setRangoEdad] = useState('Entre 31 y 45 años');
+  const [rangoEtario, setRangoEtario] = useState('Entre 31 y 45 años');
   const [sexoVoluntario, setSexoVoluntario] = useState('Prefiere no responder');
-  const [motivacion, setMotivacion] = useState('Enoturismo y Cata en Viñas');
+  const [motivoVisita, setMotivoVisita] = useState('Enoturismo y Cata en Viñas');
   const [diasEstadia, setDiasEstadia] = useState<number>(2);
   const [gastoDiario, setGastoDiario] = useState('Entre $45.000 y $85.000 CLP');
   const [primeraVisita, setPrimeraVisita] = useState(true);
   const [intencionRegreso, setIntencionRegreso] = useState('Alta (Volvería pronto)');
   const [consentimiento, setConsentimiento] = useState(false);
+  const [guardando, setGuardando] = useState(false);
   const [mensajeSistema, setMensajeSistema] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
 
-  // Guardia de Seguridad RBAC
   useEffect(() => {
     const rol = localStorage.getItem('casablanca_rol');
     if (rol !== 'PRESTADOR') {
@@ -38,7 +43,7 @@ export default function RegistroPrestadorPage() {
     }
   };
 
-  const handleGuardarFicha = (e: React.FormEvent) => {
+  const handleGuardarFicha = async (e: React.FormEvent) => {
     e.preventDefault();
     setMensajeSistema(null);
 
@@ -47,7 +52,7 @@ export default function RegistroPrestadorPage() {
       return;
     }
 
-    const existe = ESTABLECIMIENTOS_VALIDOS.find((est) => est.rut === rutEstablecimiento);
+    const existe = ESTABLECIMIENTOS_AUTORIZADOS.find((est) => est.rut === rutEstablecimiento);
     if (!existe) {
       setMensajeSistema({
         tipo: 'error',
@@ -64,23 +69,42 @@ export default function RegistroPrestadorPage() {
       return;
     }
 
-    guardarFichaLocal({
-      rut_establecimiento: rutEstablecimiento,
-      procedencia,
-      rango_edad: rangoEdad,
-      sexo_voluntario: sexoVoluntario,
-      motivacion_visita: motivacion,
-      dias_estadia: diasEstadia,
-      gasto_diario: gastoDiario,
-      primera_visita: primeraVisita,
-      intencion_regreso: intencionRegreso,
-    });
+    setGuardando(true);
+    try {
+      const res = await fetch('/api/fichas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          rut_establecimiento: rutEstablecimiento,
+          procedencia,
+          rango_etario: rangoEtario,
+          sexo_voluntario: sexoVoluntario,
+          motivo_visita: motivoVisita,
+          dias_estadia: diasEstadia,
+          gasto_diario: gastoDiario,
+          primera_visita: primeraVisita,
+          intencion_regreso: intencionRegreso,
+        }),
+      });
 
-    setMensajeSistema({
-      tipo: 'ok',
-      texto: `✅ Ficha registrada de forma 100% anónima para ${existe.nombre}. Ya puedes verla sumada en el Dashboard Admin.`,
-    });
-    setConsentimiento(false);
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'No se pudo guardar la encuesta en Supabase');
+      }
+
+      setMensajeSistema({
+        tipo: 'ok',
+        texto: `✅ Ficha guardada en Supabase de forma 100% anónima para ${existe.nombre}. Ya se refleja en el Dashboard Admin.`,
+      });
+      setConsentimiento(false);
+    } catch (err) {
+      setMensajeSistema({
+        tipo: 'error',
+        texto: err instanceof Error ? err.message : 'Error de conexión al guardar la ficha.',
+      });
+    } finally {
+      setGuardando(false);
+    }
   };
 
   const cerrarSesion = () => {
@@ -94,7 +118,9 @@ export default function RegistroPrestadorPage() {
       <header className="bg-[#0F2C59] text-white px-6 py-4 flex flex-wrap justify-between items-center gap-4">
         <h1 className="font-bold text-lg">CASABLANCA CONECTADO | Registro de Visitantes</h1>
         <div className="flex items-center gap-3">
-          <span className="bg-[#1A7F3C] px-3 py-1 rounded-full text-xs font-bold">🟢 Viña Casas del Bosque (Abierto)</span>
+          <span className="bg-[#1A7F3C] px-3 py-1 rounded-full text-xs font-bold">
+            🟢 Viña Casas del Bosque (Conectado a Supabase)
+          </span>
           <button
             type="button"
             onClick={cerrarSesion}
@@ -111,7 +137,7 @@ export default function RegistroPrestadorPage() {
             🛡️ REGISTRO 100% ANÓNIMO Y CONFIDENCIAL (Ley N° 21.719 — Privacidad desde el Diseño)
           </p>
           <p className="text-xs text-[#334155] mt-1">
-            Este formulario nunca pide ni guarda nombre, RUT, teléfono ni correo del turista. RUTs de prueba válidos: 76.543.210-3 | 77.111.222-8
+            Este formulario nunca pide ni guarda nombre, RUT, teléfono ni correo del turista. RUTs de prueba válidos: 76.543.210-3 | 77.111.222-8 | 78.222.333-4
           </p>
         </div>
 
@@ -145,8 +171,8 @@ export default function RegistroPrestadorPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-bold mb-1">2. Rango de Edad *</label>
-              <select value={rangoEdad} onChange={(e) => setRangoEdad(e.target.value)} className="w-full p-2.5 rounded-lg border border-[#0F2C59] bg-[#F4F7FA]">
+              <label className="block text-sm font-bold mb-1">2. Rango Etario *</label>
+              <select value={rangoEtario} onChange={(e) => setRangoEtario(e.target.value)} className="w-full p-2.5 rounded-lg border border-[#0F2C59] bg-[#F4F7FA]">
                 <option>18 a 30 años</option>
                 <option>Entre 31 y 45 años</option>
                 <option>46 a 60 años</option>
@@ -166,7 +192,7 @@ export default function RegistroPrestadorPage() {
 
             <div>
               <label className="block text-sm font-bold mb-1">4. Motivación Principal de la Visita *</label>
-              <select value={motivacion} onChange={(e) => setMotivacion(e.target.value)} className="w-full p-2.5 rounded-lg border border-[#0F2C59] bg-[#F4F7FA]">
+              <select value={motivoVisita} onChange={(e) => setMotivoVisita(e.target.value)} className="w-full p-2.5 rounded-lg border border-[#0F2C59] bg-[#F4F7FA]">
                 <option>Enoturismo y Cata en Viñas</option>
                 <option>Gastronomía Local</option>
                 <option>Turismo Costero (Quintay / Tunquén)</option>
@@ -223,8 +249,12 @@ export default function RegistroPrestadorPage() {
           )}
 
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={() => setConsentimiento(false)} className="bg-[#F8B853] text-[#0F2C59] font-bold px-6 py-2.5 rounded-lg cursor-pointer">Limpiar</button>
-            <button type="submit" className="bg-[#1A7F3C] text-white font-bold px-8 py-2.5 rounded-lg cursor-pointer">GUARDAR REGISTRO</button>
+            <button type="button" onClick={() => { setConsentimiento(false); setMensajeSistema(null); }} className="bg-[#F8B853] text-[#0F2C59] font-bold px-6 py-2.5 rounded-lg cursor-pointer">
+              Limpiar
+            </button>
+            <button type="submit" disabled={guardando} className="bg-[#1A7F3C] disabled:opacity-50 text-white font-bold px-8 py-2.5 rounded-lg cursor-pointer">
+              {guardando ? 'GUARDANDO EN SUPABASE...' : 'GUARDAR REGISTRO'}
+            </button>
           </div>
         </form>
       </main>
