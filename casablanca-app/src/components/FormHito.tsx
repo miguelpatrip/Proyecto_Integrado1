@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-const vacio = { ruta_id: "", nombre: "", descripcion: "", latitud: "", longitud: "", imagen_url: "/hitos/plaza_de_armas.jpg", audio_url: "", transcripcion: "" };
+const vacio = { ruta_id: "", nombre: "", descripcion: "", latitud: "", longitud: "", imagen_url: "/media/hitos/plaza_de_armas.jpg", audio_url: "", transcripcion: "" };
 
 function ErrorCampo({ msg }: { msg?: string }) {
   return msg ? <p className="error-campo">{msg}</p> : null;
@@ -83,7 +83,7 @@ export default function FormHito({ rutas }: { rutas: { id: string; nombre: strin
       </div>
       <div>
         <label className="etiqueta" htmlFor="h-audio">Audio (opcional)</label>
-        <input id="h-audio" className="campo" placeholder="/audios/archivo.mp3" value={f.audio_url} onChange={set("audio_url")} />
+        <input id="h-audio" className="campo" placeholder="/media/audios/archivo.mp3" value={f.audio_url} onChange={set("audio_url")} />
         <ErrorCampo msg={errores.audio_url} />
       </div>
       <div className="md:col-span-2">

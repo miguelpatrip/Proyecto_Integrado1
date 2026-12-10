@@ -1,9 +1,18 @@
-import { NextResponse } from "next/server";
+import { errorInterno, json } from "@/lib/server/respuestas";
+import { rutaResumenSchema } from "@/lib/server/esquemas";
+import { TuristaRepository } from "@/lib/server/TuristaRepository";
+
+export const dynamic = "force-dynamic";
 
 /**
  * GET /api/rutas  →  RutaResumen[]   (ver src/types/turista.ts)
- * TODO(backend): leer rutas_turisticas ACTIVAS con sus puntos_interes ACTIVOS (ids en orden) y la insignia/premio.
+ * Rutas ACTIVAS con los IDs de sus hitos ACTIVOS en orden y su premio (tabla insignias).
  */
 export async function GET() {
-  return NextResponse.json({ error: "Pendiente de implementar (backend)" }, { status: 501 });
+  try {
+    const rutas = await new TuristaRepository().listarRutas();
+    return json(200, rutaResumenSchema.array().parse(rutas), "public, s-maxage=60, stale-while-revalidate=300");
+  } catch (e) {
+    return errorInterno(e);
+  }
 }
