@@ -721,7 +721,7 @@ export default function AdminHitosPage() {
                           <button
                             type="button"
                             onClick={() => handleToggleEstado(hito)}
-                            className="px-3 py-2 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white transition min-h-[44px]"
+                            className="px-3 py-2 rounded-lg text-xs font-semibold bg-[#F8B853] hover:bg-amber-400 text-[#0F2C59] transition min-h-[44px]"
                           >
                             {hito.estado === 'ACTIVO' ? 'Ocultar en App' : 'Habilitar en App'}
                           </button>
