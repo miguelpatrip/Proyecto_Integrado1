@@ -21,33 +21,41 @@ export default function LoginPortalPage() {
     setCorreo('admin@municipalidadcasablanca.cl');
     setPassword('AdminCasablanca2026*');
   };
-
-  const handleIniciarSesion = (e: React.FormEvent) => {
+const handleIniciarSesion = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
     const emailLimpio = correo.trim().toLowerCase();
-
     if (!emailLimpio || !password.trim()) {
       setError('Ingresa un correo y contraseña o usa los botones de carga rápida.');
       return;
     }
 
-    if (emailLimpio.includes('admin')) {
-      localStorage.setItem('casablanca_rol', 'ADMIN');
-      localStorage.setItem('casablanca_usuario', emailLimpio);
-      router.push('/admin/panel');
-      return;
-    }
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ correo: emailLimpio, password }),
+      });
 
-    if (emailLimpio.includes('prestador')) {
-      localStorage.setItem('casablanca_rol', 'PRESTADOR');
-      localStorage.setItem('casablanca_usuario', emailLimpio);
-      router.push('/prestador/ficha');
-      return;
-    }
+      const data = await res.json();
 
-    setError('Credenciales no reconocidas. Usa los botones inferiores de prueba (QA).');
+      if (!res.ok) {
+        setError(data.error || 'Credenciales inválidas.');
+        return;
+      }
+
+      localStorage.setItem('casablanca_rol', data.rol === 'ADMINISTRADOR' ? 'ADMIN' : 'PRESTADOR');
+      localStorage.setItem('casablanca_usuario', data.correo);
+
+      if (data.rol === 'ADMINISTRADOR') {
+        router.push('/admin/panel');
+      } else {
+        router.push('/prestador/ficha');
+      }
+    } catch {
+      setError('Error de conexión con el servidor.');
+    }
   };
 
   return (
