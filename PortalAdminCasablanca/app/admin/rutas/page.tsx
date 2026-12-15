@@ -7,7 +7,6 @@ interface Insignia {
   nombre: string;
   descripcion: string;
   premio: string;
-  icono_url: string;
   activa: boolean;
 }
 
@@ -51,7 +50,6 @@ export default function AdminRutasPage() {
   const [premioNombre, setPremioNombre] = useState('');
   const [premioDescripcion, setPremioDescripcion] = useState('');
   const [premioDetalle, setPremioDetalle] = useState('');
-  const [premioIconoUrl, setPremioIconoUrl] = useState('');
 
   const cargarRutas = useCallback(async () => {
     setCargando(true);
@@ -87,7 +85,6 @@ export default function AdminRutasPage() {
     setPremioNombre('');
     setPremioDescripcion('');
     setPremioDetalle('');
-    setPremioIconoUrl('');
     setMensaje(null);
   };
 
@@ -103,7 +100,6 @@ export default function AdminRutasPage() {
     setPremioNombre(insignia?.nombre ?? '');
     setPremioDescripcion(insignia?.descripcion ?? '');
     setPremioDetalle(insignia?.premio ?? '');
-    setPremioIconoUrl(insignia?.icono_url ?? '');
     setMensaje(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -138,7 +134,6 @@ export default function AdminRutasPage() {
                 nombre: premioNombre,
                 descripcion: premioDescripcion,
                 premio: premioDetalle,
-                icono_url: premioIconoUrl,
                 activa: true,
               }),
             }
@@ -345,17 +340,6 @@ export default function AdminRutasPage() {
                       value={premioDescripcion}
                       onChange={(event) => setPremioDescripcion(event.target.value)}
                       rows={2}
-                      className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal"
-                    />
-                  </label>
-                  <label className="text-sm font-semibold md:col-span-2">
-                    Imagen del premio (URL) *
-                    <input
-                      required
-                      type="url"
-                      value={premioIconoUrl}
-                      onChange={(event) => setPremioIconoUrl(event.target.value)}
-                      placeholder="https://..."
                       className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal"
                     />
                   </label>

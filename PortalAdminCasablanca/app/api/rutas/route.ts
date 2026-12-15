@@ -13,7 +13,7 @@ const rutaSchema = z.object({
 export async function GET() {
   const { data, error } = await supabaseAdmin
     .from('rutas_turisticas')
-    .select('id, nombre, descripcion, categoria, distancia_km, imagen_url, estado, insignias(nombre, descripcion, premio, icono_url, activa)')
+    .select('id, nombre, descripcion, categoria, distancia_km, imagen_url, estado, insignias(nombre, descripcion, premio, activa)')
     .order('nombre', { ascending: true });
 
   if (error) {
