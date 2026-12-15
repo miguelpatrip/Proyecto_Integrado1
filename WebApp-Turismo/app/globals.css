@@ -7,10 +7,13 @@ body { @apply bg-slate-200 font-sans text-casablanca-txt1 antialiased; }
 
 :focus-visible { outline: 3px solid #0F2C59; outline-offset: 2px; }
 
-/* Escáner: el video de html5-qrcode ocupa toda la pantalla y se oculta su recuadro propio (el marco es el del diseño) */
+/* Mantiene la previsualización en las mismas coordenadas que recorta html5-qrcode. */
 #lector-qr { overflow: hidden; }
-#lector-qr video { width: 100% !important; height: 100% !important; object-fit: cover; }
-#qr-shaded-region { display: none !important; }
+#lector-qr video { width: 100% !important; height: 100% !important; object-fit: fill; }
+#qr-shaded-region {
+  pointer-events: none !important;
+  border-color: rgba(2, 6, 24, 0.55) !important;
+}
 
 /* Reproductor del relato: pista azul y perilla dorada, como en «Player-música» */
 .rango-relato { -webkit-appearance: none; appearance: none; height: 15px; background: transparent; }
