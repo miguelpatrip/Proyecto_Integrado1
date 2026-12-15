@@ -54,12 +54,6 @@ export default function EscanerQR() {
       {/* Cámara a pantalla completa */}
       <div id="lector-qr" className="absolute inset-0" />
 
-      {/* Marco guía con el resto de la pantalla oscurecida («Linea QR» + «Subtract» de Figma) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[245px] w-[242px] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-casablanca-bg shadow-[0_0_0_9999px_rgba(2,6,24,0.55)]"
-      />
-
       <Link
         href="/"
         aria-label={t("cerrar")}
