@@ -16,9 +16,27 @@ El proyecto resuelve la brecha de información turística comunal mediante tres 
    * Consolida KPIs estratégicos en tiempo real (total de encuestas, promedio de estadía, porcentaje de primeras visitas, motivación principal y gasto diario).
    * Aplica **K-Anonimato ($k \ge 5$)** en las desagregaciones demográficas para impedir la reidentificación de visitantes en segmentos con menos de 5 registros.
 
-3. **Mantenedor Patrimonial y Audioguías (`/admin/hitos`):**
-   * Administración CRUD con baja lógica (`Abierto` / `Oculto`) de los atractivos turísticos y georreferenciación GPS de la comuna (Plaza de Armas, Ex Estación de Ferrocarriles, Centro Cultural, Parroquia Santa Bárbara, Mirador del Valle y Ruta Ecoturismo y Viñedos).
+3. **Mantenedor Patrimonial y Audioguías (`/admin/hitos`, `/admin/rutas`):**
+   * Administración de rutas, premios e hitos que se publican en la web turística. La baja lógica retira el contenido sin eliminar los hitos ni su historial de visitas.
    * Cumple con accesibilidad web **WCAG 2.1 Nivel AA**, integrando reproductor nativo de audioguías `.mp3` junto a su transcripción textual obligatoria.
+
+## Integración con WebApp-Turismo
+
+Las dos apps se ejecutan por separado y comparten el mismo proyecto Supabase. Copia
+`.env.example` como `.env.local` en ambos proyectos y usa exactamente los mismos valores
+`SUPABASE_URL` y `SUPABASE_SECRET_KEY`; la clave es solo de servidor. En la webapp,
+configura además `NEXT_PUBLIC_USE_MOCKS=false`.
+
+Inicia el portal en `http://localhost:3000` y la webapp en otro terminal con
+`npm run dev -- --port 3001` dentro de `WebApp-Turismo`; así los códigos QR del portal
+apuntan a la webapp local.
+
+Desde `/admin/rutas` se pueden crear y editar rutas y premios. Desde `/admin/hitos` se
+administran los lugares, sus descripciones, imágenes, coordenadas y audioguías. Retirar
+una ruta o hito lo marca como `INACTIVO` para ocultarlo de la web turística, conservando
+los registros y permitiendo volver a publicarlo. La app del turista lee el contenido
+activo de las tablas compartidas `rutas_turisticas`, `puntos_interes` e `insignias`.
+No subas `.env.local` al repositorio.
 
 ---
 
@@ -26,7 +44,7 @@ El proyecto resuelve la brecha de información turística comunal mediante tres 
 
 * **Framework:** Next.js (App Router), React y TypeScript
 * **Estilos:** Tailwind CSS (interfaz en modo claro de alto contraste)
-* **Persistencia Demo / Prototipo:** Almacenamiento local reactivo (`lib/mockDb.ts`) precargado con datos del Valle de Casablanca y archivos estáticos en `public/audios_Casa_blanca/`
+* **Persistencia:** Supabase para rutas, hitos y datos del portal; archivos públicos en `public/audios_Casa_blanca/` como recursos de ejemplo.
 
 ---
 

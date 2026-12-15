@@ -176,7 +176,13 @@ export default function DashboardMunicipalPage() {
               href="/admin/hitos"
               className="block hover:bg-white/10 px-4 py-2.5 rounded-lg text-sm text-white"
             >
-              📍 Gestionar Rutas y Lugares
+              📍 Gestionar Hitos
+            </Link>
+            <Link
+              href="/admin/rutas"
+              className="block hover:bg-white/10 px-4 py-2.5 rounded-lg text-sm text-white"
+            >
+              🗺️ Gestionar Rutas y Premios
             </Link>
           </nav>
         </div>

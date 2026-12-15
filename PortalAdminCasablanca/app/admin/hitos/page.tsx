@@ -56,6 +56,7 @@ export default function AdminHitosPage() {
 
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [nombre, setNombre] = useState('');
+  const [descripcion, setDescripcion] = useState('');
   const [rutaId, setRutaId] = useState('');
   const [codigoQr, setCodigoQr] = useState('');
   const [googleMapsUrl, setGoogleMapsUrl] = useState('');
@@ -179,6 +180,7 @@ export default function AdminHitosPage() {
   const limpiarFormulario = () => {
     setEditandoId(null);
     setNombre('');
+    setDescripcion('');
     setCodigoQr('');
     setGoogleMapsUrl('');
     setLatitud(-33.3167);
@@ -197,6 +199,7 @@ export default function AdminHitosPage() {
   const iniciarEdicion = (hito: HitoReal) => {
     setEditandoId(hito.id);
     setNombre(hito.nombre);
+    setDescripcion(hito.descripcion);
     setRutaId(hito.ruta_id);
     setCodigoQr(hito.codigo_qr);
     setGoogleMapsUrl(hito.google_maps_url || '');
@@ -217,7 +220,7 @@ export default function AdminHitosPage() {
 
   const handleGuardarSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!nombre.trim() || !transcripcion.trim() || !rutaId) return;
+    if (!nombre.trim() || !descripcion.trim() || !transcripcion.trim() || !rutaId) return;
 
     setGuardando(true);
     setMensaje(null);
@@ -226,7 +229,7 @@ export default function AdminHitosPage() {
       ruta_id: rutaId,
       codigo_qr: codigoQr.trim() || undefined,
       nombre: nombre.trim(),
-      descripcion: transcripcion.trim(),
+      descripcion: descripcion.trim(),
       google_maps_url:
         googleMapsUrl.trim() ||
         `https://www.google.com/maps/search/?api=1&query=${latitud},${longitud}`,
@@ -278,17 +281,40 @@ export default function AdminHitosPage() {
 
   const handleToggleEstado = async (hito: HitoReal) => {
     const nuevoEstado = hito.estado === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO';
+    const eliminar = hito.estado === 'ACTIVO';
+
+    if (eliminar && !window.confirm(`¿Eliminar "${hito.nombre}" de la app turística?`)) {
+      return;
+    }
+
     try {
       const res = await fetch(`/api/hitos/${hito.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ estado: nuevoEstado }),
+        method: eliminar ? 'DELETE' : 'PATCH',
+        ...(eliminar
+          ? {}
+          : {
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ estado: nuevoEstado }),
+            }),
       });
-      if (res.ok) {
-        await cargarDatos();
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'No se pudo actualizar el hito.');
       }
-    } catch {
-      setMensaje({ tipo: 'error', texto: 'No se pudo cambiar el estado del hito.' });
+
+      setMensaje({
+        tipo: 'ok',
+        texto: eliminar
+          ? `Hito "${hito.nombre}" eliminado de la app turística.`
+          : `Hito "${hito.nombre}" habilitado en la app turística.`,
+      });
+      await cargarDatos();
+    } catch (err) {
+      setMensaje({
+        tipo: 'error',
+        texto: err instanceof Error ? err.message : 'No se pudo cambiar el estado del hito.',
+      });
     }
   };
 
@@ -322,6 +348,12 @@ export default function AdminHitosPage() {
               className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition min-h-[44px] flex items-center"
             >
               Ver Dashboard Analítico
+            </Link>
+            <Link
+              href="/admin/rutas"
+              className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition min-h-[44px] flex items-center"
+            >
+              Gestionar Rutas y Premios
             </Link>
             <Link
               href="/"
@@ -400,6 +432,21 @@ export default function AdminHitosPage() {
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div className="md:col-span-2">
+              <label htmlFor="descripcion-hito" className="block text-xs font-semibold text-slate-700 mb-1">
+                Descripción del lugar *
+              </label>
+              <textarea
+                id="descripcion-hito"
+                rows={3}
+                required
+                value={descripcion}
+                onChange={(e) => setDescripcion(e.target.value)}
+                placeholder="Descripción que se muestra en la ficha turística..."
+                className="w-full border border-slate-300 bg-white rounded-xl px-3 py-2 text-sm"
+              />
             </div>
 
             <div>
@@ -723,7 +770,7 @@ export default function AdminHitosPage() {
                             onClick={() => handleToggleEstado(hito)}
                             className="px-3 py-2 rounded-lg text-xs font-semibold bg-[#F8B853] hover:bg-amber-400 text-[#0F2C59] transition min-h-[44px]"
                           >
-                            {hito.estado === 'ACTIVO' ? 'Ocultar en App' : 'Habilitar en App'}
+                            {hito.estado === 'ACTIVO' ? 'Eliminar de App' : 'Habilitar en App'}
                           </button>
                         </div>
                       </td>
