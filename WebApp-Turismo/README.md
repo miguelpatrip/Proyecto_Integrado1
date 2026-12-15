@@ -4,16 +4,23 @@ Frontend fiel a los **wireframes y al Design System de Figma** («Plataforma Dig
 con el stack de la sección 4.4 del informe **Ev2**: Next.js 14 (App Router) · React 18 · TypeScript · Tailwind CSS · Workbox
 (`@ducanh2912/next-pwa`) · html5-qrcode · Leaflet + OpenStreetMap · next-intl.
 
-**Solo frontend.** Supabase, zod y las rutas `/api/*` las implementa otro integrante: aquí están los puntos de conexión.
+La app incluye el frontend y las rutas de lectura turística `/api/*`; administra su contenido desde `PortalAdminCasablanca`.
 
 ## Puesta en marcha
 ```bash
 cd "WebApp-Turismo"
-cp .env.example .env.local     # NEXT_PUBLIC_USE_MOCKS=true usa datos de ejemplo
+cp .env.example .env.local
 npm install
 npm run dev
 ```
 El Service Worker solo funciona en producción: `npm run build && npm start`.
+
+Para usar datos de ejemplo, establece `NEXT_PUBLIC_USE_MOCKS=true`. Para leer el contenido
+administrado por `PortalAdminCasablanca`, usa `NEXT_PUBLIC_USE_MOCKS=false` y configura en
+este `.env.local` el mismo `SUPABASE_URL` y `SUPABASE_SECRET_KEY` que en el portal.
+La webapp publica rutas, hitos y premios activos desde las tablas compartidas; los cambios
+realizados en el portal se reflejan al volver a cargar los datos. Retirar una ruta o hito
+del portal es una baja lógica que conserva el historial. No subas `.env.local` al repositorio.
 
 ## Pruebas
 ```bash

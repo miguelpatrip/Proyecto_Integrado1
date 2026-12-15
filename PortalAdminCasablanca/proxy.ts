@@ -5,8 +5,8 @@ export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const method = req.method;
 
-  // Permitir lectura pública de hitos y rutas para la vista /hito/[id]
-  if (method === 'GET' && (pathname.startsWith('/api/hitos') || pathname.startsWith('/api/rutas'))) {
+  // La ficha individual de un hito es pública; los listados administrativos no.
+  if (method === 'GET' && pathname.startsWith('/api/hitos/')) {
     return NextResponse.next();
   }
 
@@ -27,7 +27,9 @@ export async function proxy(req: NextRequest) {
     pathname.startsWith('/admin') ||
     pathname.startsWith('/api/dashboard') ||
     pathname.startsWith('/api/upload') ||
-    (pathname.startsWith('/api/hitos') && method !== 'GET');
+    pathname === '/api/hitos' ||
+    pathname.startsWith('/api/rutas') ||
+    (pathname.startsWith('/api/hitos/') && method !== 'GET');
 
   if (adminOnly && session.rol !== 'ADMINISTRADOR') {
     if (isApi) {

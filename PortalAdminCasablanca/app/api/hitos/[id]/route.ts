@@ -78,3 +78,27 @@ export async function PATCH(
 
   return NextResponse.json(data);
 }
+
+export async function DELETE(
+  _request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { id } = await context.params;
+
+  // Keep the record and its visit history; the tourist app only shows active milestones.
+  const { data, error } = await supabaseAdmin
+    .from('puntos_interes')
+    .update({ estado: 'INACTIVO' })
+    .eq('id', id)
+    .select('id, nombre, estado')
+    .maybeSingle();
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+  if (!data) {
+    return NextResponse.json({ error: 'Hito no encontrado' }, { status: 404 });
+  }
+
+  return NextResponse.json(data);
+}
