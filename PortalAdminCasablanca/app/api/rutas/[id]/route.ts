@@ -28,7 +28,6 @@ export async function PUT(req: NextRequest, context: RouteContext) {
     .update({
       ...parsed.data,
       imagen_url: parsed.data.imagen_url || null,
-      actualizado_en: new Date().toISOString(),
     })
     .eq('id', id)
     .select('id, nombre, descripcion, categoria, distancia_km, imagen_url, estado')
@@ -52,7 +51,7 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
 
   const { data, error } = await supabaseAdmin
     .from('rutas_turisticas')
-    .update({ estado: parsed.data.estado, actualizado_en: new Date().toISOString() })
+    .update({ estado: parsed.data.estado })
     .eq('id', id)
     .select('id, nombre, estado')
     .maybeSingle();
@@ -70,7 +69,7 @@ export async function DELETE(_req: NextRequest, context: RouteContext) {
   const { id } = await context.params;
   const { data, error } = await supabaseAdmin
     .from('rutas_turisticas')
-    .update({ estado: 'INACTIVO', actualizado_en: new Date().toISOString() })
+    .update({ estado: 'INACTIVO' })
     .eq('id', id)
     .select('id, nombre, estado')
     .maybeSingle();
