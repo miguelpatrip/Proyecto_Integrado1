@@ -90,7 +90,7 @@ export default function DashboardMunicipalPage() {
   // La consulta corre en el efecto; el estado se actualiza solo en el callback de la promesa.
   useEffect(() => {
     let activo = true;
-    cargarDashboard(paisFiltro).then((r) => {
+    void cargarDashboard(paisFiltro).then((r) => {
       if (!activo) return;
       if (r.ok) {
         const hitos: HitoDashboard[] = r.data.hitos ?? [];
@@ -124,10 +124,11 @@ export default function DashboardMunicipalPage() {
   const textoPorcentaje = (d: DatoBarra) =>
     d.protegido ? etiquetaProtegida : `${d.porcentaje}%`;
 
-  const dato = (d: DatoBarra, unidad: string) =>
-    d.protegido
-      ? `${etiquetaProtegida}${unidad ? ` ${unidad}` : ''}`
-      : `${d.cantidad}${unidad ? ` ${unidad}` : ''} (${d.porcentaje}%)`;
+  const dato = (d: DatoBarra, unidad: string) => {
+    const sufijo = unidad ? ' ' + unidad : '';
+    if (d.protegido) return etiquetaProtegida + sufijo;
+    return `${d.cantidad}${sufijo} (${d.porcentaje}%)`;
+  };
 
   const anchoBarra = (d: DatoBarra) => (d.protegido ? 0 : d.porcentaje ?? 0);
 
@@ -239,25 +240,29 @@ export default function DashboardMunicipalPage() {
           </span>
         </div>
 
-        {cargando ? (
+        {cargando && (
           <div className="bg-white p-8 rounded-xl border border-slate-200 text-center text-sm text-slate-600">
             Cargando métricas desde Supabase...
           </div>
-        ) : errorCarga ? (
+        )}
+
+        {!cargando && errorCarga && (
           <div
             role="alert"
             className="bg-amber-50 border-2 border-[#F8B853] text-[#0F2C59] p-6 rounded-xl font-bold shadow-sm"
           >
             {errorCarga}
           </div>
-        ) : (
+        )}
+
+        {!cargando && !errorCarga && (
           <>
             {grupoProtegido || sinDatos ? (
               <div
-                role="status"
+                aria-live="polite"
                 className="bg-amber-50 border-2 border-[#F8B853] text-[#0F2C59] p-6 rounded-xl shadow-sm space-y-2"
               >
-                {grupoProtegido ? (
+                {grupoProtegido && (
                   <>
                     <p className="text-xl font-extrabold">
                       🛡️ {paisFiltro}: {etiquetaProtegida} visitantes registrados
@@ -268,7 +273,8 @@ export default function DashboardMunicipalPage() {
                       nadie pueda ser reconocido (k-anonimato, k = {kMin}; Ley N° 21.719).
                     </p>
                   </>
-                ) : (
+                )}
+                {sinDatos && (
                   <p className="font-bold">Sin datos registrados para el filtro seleccionado.</p>
                 )}
               </div>
