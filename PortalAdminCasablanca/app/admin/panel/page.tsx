@@ -1,22 +1,8 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-
-interface FichaDemografica {
-  id: string;
-  rut_establecimiento: string | null;
-  procedencia: string;
-  rango_etario: string;
-  sexo_voluntario: string | null;
-  motivo_visita: string;
-  dias_estadia: number;
-  gasto_diario: string | null;
-  primera_visita: boolean | null;
-  intencion_regreso: string | null;
-  fecha_registro: string | null;
-}
 
 interface HitoDashboard {
   id: string;
@@ -27,45 +13,69 @@ interface HitoDashboard {
   lecturas_qr: number;
 }
 
+// Cifras ya protegidas por el servidor (k-anonimato): si `protegido` es true,
+// cantidad y porcentaje vienen en null y se muestra "menos de 5".
 interface DatoBarra {
   etiqueta: string;
-  cantidad: number;
-  porcentaje: number;
+  cantidad: number | null;
+  porcentaje: number | null;
+  protegido: boolean;
 }
 
-function agruparPorCampo(lista: FichaDemografica[], campo: keyof FichaDemografica): DatoBarra[] {
-  const conteo: Record<string, number> = {};
-  lista.forEach((item) => {
-    const valor = String(item[campo] || 'No informado');
-    conteo[valor] = (conteo[valor] || 0) + 1;
-  });
+interface PaisFiltro {
+  pais: string;
+  cantidad: number | null;
+  protegido: boolean;
+}
 
-  return Object.entries(conteo)
-    .map(([etiqueta, cantidad]) => ({
-      etiqueta,
-      cantidad,
-      porcentaje: Math.round((cantidad / lista.length) * 100),
-    }))
-    .sort((a, b) => b.cantidad - a.cantidad);
+interface ResumenSeguro {
+  total: number | null;
+  protegido: boolean;
+  estadiaPromedio: number | null;
+  porcentajePorElDia: number | null;
+  porcentajePrimeraVisita: number | null;
+  porcentajeRetornoAlto: number | null;
+  motivacion: DatoBarra[];
+  gasto: DatoBarra[];
+  edad: DatoBarra[];
+  procedencia: DatoBarra[];
+}
+
+interface RespuestaDashboard {
+  hitos?: HitoDashboard[];
+  kMin?: number;
+  etiquetaProtegida?: string;
+  paises?: PaisFiltro[];
+  totalGeneral?: number | null;
+  resumen?: ResumenSeguro | null;
+  error?: string;
+}
+
+type ResultadoCarga = { ok: true; data: RespuestaDashboard } | { ok: false; error: string };
+
+async function cargarDashboard(pais: string): Promise<ResultadoCarga> {
+  try {
+    const res = await fetch(`/api/dashboard?pais=${encodeURIComponent(pais)}`, { cache: 'no-store' });
+    const data: RespuestaDashboard = await res.json();
+    return res.ok
+      ? { ok: true, data }
+      : { ok: false, error: `Error al consultar métricas en Supabase: ${data.error}` };
+  } catch {
+    return { ok: false, error: 'No se pudo conectar con el servidor de analítica.' };
+  }
 }
 
 export default function DashboardMunicipalPage() {
   const router = useRouter();
   const [paisFiltro, setPaisFiltro] = useState('TODOS');
   const [cargando, setCargando] = useState(true);
-  const [todasLasFichas, setTodasLasFichas] = useState<FichaDemografica[]>([]);
-  const [totalEncuestas, setTotalEncuestas] = useState(0);
+  const [errorCarga, setErrorCarga] = useState('');
+  const [kMin, setKMin] = useState(5);
+  const [etiquetaProtegida, setEtiquetaProtegida] = useState('menos de 5');
+  const [paises, setPaises] = useState<PaisFiltro[]>([]);
+  const [totalGeneral, setTotalGeneral] = useState<number | null>(null);
+  const [resumen, setResumen] = useState<ResumenSeguro | null>(null);
   const [lecturasQrTotales, setLecturasQrTotales] = useState(0);
-  const [estadiaPromedio, setEstadiaPromedio] = useState(0);
-  const [porcentajePorElDia, setPorcentajePorElDia] = useState(0);
-  const [avisoPrivacidad, setAvisoPrivacidad] = useState('');
-
-  const [datosMotivacion, setDatosMotivacion] = useState<DatoBarra[]>([]);
-  const [datosGasto, setDatosGasto] = useState<DatoBarra[]>([]);
-  const [datosEdad, setDatosEdad] = useState<DatoBarra[]>([]);
-  const [datosOrigen, setDatosOrigen] = useState<DatoBarra[]>([]);
-  const [porcentajePrimeraVisita, setPorcentajePrimeraVisita] = useState(0);
-  const [porcentajeRetornoAlto, setPorcentajeRetornoAlto] = useState(0);
   const [hitosRanking, setHitosRanking] = useState<HitoDashboard[]>([]);
 
   useEffect(() => {
@@ -75,79 +85,32 @@ export default function DashboardMunicipalPage() {
     }
   }, [router]);
 
-  const obtenerDatosDesdeSupabase = useCallback(async () => {
-    setCargando(true);
-    try {
-      const res = await fetch('/api/dashboard', { cache: 'no-store' });
-      const data = await res.json();
+  const [recarga, setRecarga] = useState(0);
 
-      if (res.ok) {
-        const hitos: HitoDashboard[] = data.hitos ?? [];
-        const fichas: FichaDemografica[] = data.fichas ?? [];
-
+  // La consulta corre en el efecto; el estado se actualiza solo en el callback de la promesa.
+  useEffect(() => {
+    let activo = true;
+    cargarDashboard(paisFiltro).then((r) => {
+      if (!activo) return;
+      if (r.ok) {
+        const hitos: HitoDashboard[] = r.data.hitos ?? [];
+        setErrorCarga('');
         setHitosRanking([...hitos].sort((a, b) => b.lecturas_qr - a.lecturas_qr));
         setLecturasQrTotales(hitos.reduce((acc, h) => acc + h.lecturas_qr, 0));
-        setTodasLasFichas(fichas);
+        setKMin(r.data.kMin ?? 5);
+        setEtiquetaProtegida(r.data.etiquetaProtegida ?? 'menos de 5');
+        setPaises(r.data.paises ?? []);
+        setTotalGeneral(r.data.totalGeneral ?? null);
+        setResumen(r.data.resumen ?? null);
       } else {
-        setAvisoPrivacidad(`Error al consultar métricas en Supabase: ${data.error}`);
+        setErrorCarga(r.error);
       }
-    } catch {
-      setAvisoPrivacidad('No se pudo conectar con el servidor de analítica.');
-    } finally {
       setCargando(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    obtenerDatosDesdeSupabase();
-  }, [obtenerDatosDesdeSupabase]);
-
-  useEffect(() => {
-    if (cargando) return;
-    setAvisoPrivacidad('');
-
-    const filtradas =
-      paisFiltro === 'TODOS'
-        ? todasLasFichas
-        : todasLasFichas.filter((f) =>
-            f.procedencia.toLowerCase().includes(paisFiltro.toLowerCase())
-          );
-
-    if (filtradas.length > 0 && filtradas.length < 5) {
-      setTotalEncuestas(0);
-      setAvisoPrivacidad(
-        `Por protección de privacidad (K-Anonimato >= 5, Ley N° 21.719), el filtro "${paisFiltro}" tiene solo ${filtradas.length} registro(s). Se requieren al menos 5 registros para desplegar gráficos.`
-      );
-      return;
-    }
-
-    if (filtradas.length === 0) {
-      setTotalEncuestas(0);
-      setAvisoPrivacidad('Sin datos registrados para el filtro seleccionado.');
-      return;
-    }
-
-    setTotalEncuestas(filtradas.length);
-
-    const sumaDias = filtradas.reduce((acc, r) => acc + Number(r.dias_estadia || 0), 0);
-    setEstadiaPromedio(Number((sumaDias / filtradas.length).toFixed(1)));
-
-    const porElDia = filtradas.filter((r) => Number(r.dias_estadia) === 0).length;
-    setPorcentajePorElDia(Math.round((porElDia / filtradas.length) * 100));
-
-    const primeras = filtradas.filter((r) => Boolean(r.primera_visita)).length;
-    setPorcentajePrimeraVisita(Math.round((primeras / filtradas.length) * 100));
-
-    const retornoAlto = filtradas.filter((r) =>
-      (r.intencion_regreso || '').startsWith('Alta')
-    ).length;
-    setPorcentajeRetornoAlto(Math.round((retornoAlto / filtradas.length) * 100));
-
-    setDatosMotivacion(agruparPorCampo(filtradas, 'motivo_visita'));
-    setDatosGasto(agruparPorCampo(filtradas, 'gasto_diario'));
-    setDatosEdad(agruparPorCampo(filtradas, 'rango_etario'));
-    setDatosOrigen(agruparPorCampo(filtradas, 'procedencia'));
-  }, [paisFiltro, todasLasFichas, cargando]);
+    });
+    return () => {
+      activo = false;
+    };
+  }, [paisFiltro, recarga]);
 
   const cerrarSesion = () => {
     localStorage.removeItem('casablanca_rol');
@@ -155,9 +118,34 @@ export default function DashboardMunicipalPage() {
     router.push('/');
   };
 
-  const contarPorPais = (clave: string) =>
-    todasLasFichas.filter((f) => f.procedencia.toLowerCase().includes(clave.toLowerCase())).length;
+  const textoCantidad = (cantidad: number | null) =>
+    cantidad === null ? etiquetaProtegida : String(cantidad);
 
+  const textoPorcentaje = (d: DatoBarra) =>
+    d.protegido ? etiquetaProtegida : `${d.porcentaje}%`;
+
+  const dato = (d: DatoBarra, unidad: string) =>
+    d.protegido
+      ? `${etiquetaProtegida}${unidad ? ` ${unidad}` : ''}`
+      : `${d.cantidad}${unidad ? ` ${unidad}` : ''} (${d.porcentaje}%)`;
+
+  const anchoBarra = (d: DatoBarra) => (d.protegido ? 0 : d.porcentaje ?? 0);
+
+  const totalEncuestas = resumen?.total ?? null;
+  const grupoProtegido = Boolean(resumen?.protegido);
+  const sinDatos = !grupoProtegido && totalEncuestas === null;
+  const hayDetalleProtegido = Boolean(
+    resumen &&
+      [resumen.motivacion, resumen.gasto, resumen.edad, resumen.procedencia].some((lista) =>
+        lista.some((d) => d.protegido)
+      )
+  );
+  const motivacion = resumen?.motivacion ?? [];
+  const gasto = resumen?.gasto ?? [];
+  const edad = resumen?.edad ?? [];
+  const origen = resumen?.procedencia ?? [];
+  const porcentajePrimeraVisita = resumen?.porcentajePrimeraVisita ?? 0;
+  const porcentajeRetornoAlto = resumen?.porcentajeRetornoAlto ?? 0;
   const maxQr = hitosRanking.length > 0 ? Math.max(...hitosRanking.map((h) => h.lecturas_qr), 1) : 1;
 
   return (
@@ -205,7 +193,10 @@ export default function DashboardMunicipalPage() {
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={obtenerDatosDesdeSupabase}
+              onClick={() => {
+                setCargando(true);
+                setRecarga((n) => n + 1);
+              }}
               className="bg-white hover:bg-slate-100 text-[#0F2C59] border border-slate-300 font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer"
             >
               ↻ Actualizar
@@ -226,13 +217,20 @@ export default function DashboardMunicipalPage() {
             </label>
             <select
               value={paisFiltro}
-              onChange={(e) => setPaisFiltro(e.target.value)}
+              onChange={(e) => {
+                setCargando(true);
+                setPaisFiltro(e.target.value);
+              }}
               className="p-2.5 rounded-lg border border-[#0F2C59] text-sm font-medium bg-[#F4F7FA] text-[#111827]"
             >
-              <option value="TODOS">Todos los orígenes ({todasLasFichas.length} registros)</option>
-              <option value="Chile">Chile ({contarPorPais('Chile')} registros)</option>
-              <option value="Brasil">Brasil ({contarPorPais('Brasil')} registros)</option>
-              <option value="Argentina">Argentina ({contarPorPais('Argentina')} registros)</option>
+              <option value="TODOS">
+                Todos los orígenes ({textoCantidad(totalGeneral)} registros)
+              </option>
+              {paises.map((p) => (
+                <option key={p.pais} value={p.pais}>
+                  {p.pais} ({textoCantidad(p.cantidad)} registros)
+                </option>
+              ))}
             </select>
           </div>
 
@@ -245,19 +243,41 @@ export default function DashboardMunicipalPage() {
           <div className="bg-white p-8 rounded-xl border border-slate-200 text-center text-sm text-slate-600">
             Cargando métricas desde Supabase...
           </div>
-        ) : avisoPrivacidad ? (
+        ) : errorCarga ? (
           <div
             role="alert"
             className="bg-amber-50 border-2 border-[#F8B853] text-[#0F2C59] p-6 rounded-xl font-bold shadow-sm"
           >
-            🛡️ {avisoPrivacidad}
+            {errorCarga}
           </div>
         ) : (
           <>
+            {grupoProtegido || sinDatos ? (
+              <div
+                role="status"
+                className="bg-amber-50 border-2 border-[#F8B853] text-[#0F2C59] p-6 rounded-xl shadow-sm space-y-2"
+              >
+                {grupoProtegido ? (
+                  <>
+                    <p className="text-xl font-extrabold">
+                      🛡️ {paisFiltro}: {etiquetaProtegida} visitantes registrados
+                    </p>
+                    <p className="text-sm">
+                      La municipalidad puede ver que llegan visitantes de este origen, pero el detalle
+                      (edad, gasto, motivo) de grupos con menos de {kMin} personas no se muestra, para que
+                      nadie pueda ser reconocido (k-anonimato, k = {kMin}; Ley N° 21.719).
+                    </p>
+                  </>
+                ) : (
+                  <p className="font-bold">Sin datos registrados para el filtro seleccionado.</p>
+                )}
+              </div>
+            ) : (
+            <>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
                 <p className="text-xs font-bold text-slate-500 uppercase">Encuestas en Recepción</p>
-                <p className="text-3xl font-extrabold text-[#0F2C59] mt-2">{totalEncuestas}</p>
+                <p className="text-3xl font-extrabold text-[#0F2C59] mt-2">{textoCantidad(totalEncuestas)}</p>
                 <p className="text-xs text-[#1A7F3C] font-semibold mt-1">Fichas anónimas validadas</p>
               </div>
               <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
@@ -269,12 +289,12 @@ export default function DashboardMunicipalPage() {
               </div>
               <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
                 <p className="text-xs font-bold text-slate-500 uppercase">Estadía Promedio</p>
-                <p className="text-3xl font-extrabold text-[#0F2C59] mt-2">{estadiaPromedio} Días</p>
+                <p className="text-3xl font-extrabold text-[#0F2C59] mt-2">{resumen?.estadiaPromedio ?? 0} Días</p>
                 <p className="text-xs text-slate-500 mt-1">Pernoctación promedio comunal</p>
               </div>
               <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
                 <p className="text-xs font-bold text-slate-500 uppercase">Visitantes por el Día</p>
-                <p className="text-3xl font-extrabold text-[#0F2C59] mt-2">{porcentajePorElDia}%</p>
+                <p className="text-3xl font-extrabold text-[#0F2C59] mt-2">{resumen?.porcentajePorElDia ?? 0}%</p>
                 <p className="text-xs text-slate-500 mt-1">Excursionistas sin pernoctación</p>
               </div>
             </div>
@@ -288,18 +308,18 @@ export default function DashboardMunicipalPage() {
                   Distribución porcentual según encuestas en recepción
                 </p>
                 <div className="space-y-4">
-                  {datosMotivacion.map((item) => (
+                  {motivacion.map((item) => (
                     <div key={item.etiqueta}>
                       <div className="flex justify-between text-xs font-bold mb-1">
                         <span>{item.etiqueta}</span>
                         <span className="text-[#0F2C59]">
-                          {item.cantidad} visitas ({item.porcentaje}%)
+                          {dato(item, 'visitas')}
                         </span>
                       </div>
                       <div className="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
                         <div
                           className="bg-[#0F2C59] h-3 rounded-full transition-all duration-500"
-                          style={{ width: `${item.porcentaje}%` }}
+                          style={{ width: `${anchoBarra(item)}%` }}
                         />
                       </div>
                     </div>
@@ -315,18 +335,18 @@ export default function DashboardMunicipalPage() {
                   Impacto económico directo en comercio y viñas locales
                 </p>
                 <div className="space-y-4">
-                  {datosGasto.map((item) => (
+                  {gasto.map((item) => (
                     <div key={item.etiqueta}>
                       <div className="flex justify-between text-xs font-bold mb-1">
                         <span>{item.etiqueta}</span>
                         <span className="text-[#1A7F3C]">
-                          {item.cantidad} personas ({item.porcentaje}%)
+                          {dato(item, 'personas')}
                         </span>
                       </div>
                       <div className="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
                         <div
                           className="bg-[#1A7F3C] h-3 rounded-full transition-all duration-500"
-                          style={{ width: `${item.porcentaje}%` }}
+                          style={{ width: `${anchoBarra(item)}%` }}
                         />
                       </div>
                     </div>
@@ -344,16 +364,16 @@ export default function DashboardMunicipalPage() {
                   Segmentación demográfica de visitantes
                 </p>
                 <div className="space-y-3">
-                  {datosEdad.map((item) => (
+                  {edad.map((item) => (
                     <div key={item.etiqueta}>
                       <div className="flex justify-between text-xs font-bold mb-1">
                         <span>{item.etiqueta}</span>
-                        <span>{item.porcentaje}%</span>
+                        <span>{textoPorcentaje(item)}</span>
                       </div>
                       <div className="w-full bg-slate-200 rounded-full h-2.5">
                         <div
                           className="bg-[#F8B853] h-2.5 rounded-full"
-                          style={{ width: `${item.porcentaje}%` }}
+                          style={{ width: `${anchoBarra(item)}%` }}
                         />
                       </div>
                     </div>
@@ -369,18 +389,18 @@ export default function DashboardMunicipalPage() {
                   Turismo nacional vs. receptivo extranjero
                 </p>
                 <div className="space-y-3">
-                  {datosOrigen.map((item) => (
+                  {origen.map((item) => (
                     <div key={item.etiqueta}>
                       <div className="flex justify-between text-xs font-bold mb-1">
                         <span>{item.etiqueta}</span>
                         <span>
-                          {item.cantidad} ({item.porcentaje}%)
+                          {dato(item, '')}
                         </span>
                       </div>
                       <div className="w-full bg-slate-200 rounded-full h-2.5">
                         <div
                           className="bg-[#0F2C59] h-2.5 rounded-full"
-                          style={{ width: `${item.porcentaje}%` }}
+                          style={{ width: `${anchoBarra(item)}%` }}
                         />
                       </div>
                     </div>
@@ -433,10 +453,19 @@ export default function DashboardMunicipalPage() {
                 </div>
 
                 <p className="text-[11px] text-slate-500 mt-4">
-                  * Base calculada sobre {totalEncuestas} registros anónimos validados.
+                  * Base calculada sobre {textoCantidad(totalEncuestas)} registros anónimos validados.
                 </p>
               </div>
             </div>
+
+            {hayDetalleProtegido && (
+              <p className="text-xs text-slate-600">
+                🛡️ Las categorías marcadas como &quot;{etiquetaProtegida}&quot; tienen menos de {kMin} personas:
+                se informan sin cifra exacta para proteger la privacidad (k-anonimato, k = {kMin}).
+              </p>
+            )}
+            </>
+            )}
 
             <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
               <h3 className="font-bold text-base text-[#0F2C59] mb-1">
