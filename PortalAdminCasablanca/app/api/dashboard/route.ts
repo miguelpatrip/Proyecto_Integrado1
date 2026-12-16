@@ -1,31 +1,31 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import {
+  ETIQUETA_PROTEGIDA,
+  K_MIN,
+  normalizarPais,
+  paisesParaFiltro,
+  resumirSeguro,
+  type FichaAnonima,
+} from '@/lib/kAnonimato';
 
-export async function GET() {
-  const [resHitos, resVisitas, resFichas] = await Promise.all([
+export async function GET(req: NextRequest) {
+  const pais = (req.nextUrl.searchParams.get('pais') ?? 'TODOS').trim() || 'TODOS';
+
+  const [resHitos, resFichas] = await Promise.all([
     supabaseAdmin
       .from('puntos_interes')
       .select('id, codigo_qr, nombre, estado, latitud, longitud, rutas_turisticas(nombre), visitas_turista(count)')
       .order('orden', { ascending: true }),
-    supabaseAdmin
-      .from('visitas_turista')
-      .select('id, idioma, modo_offline, fecha_hora, navegador, puntos_interes(nombre, codigo_qr)')
-      .order('fecha_hora', { ascending: false })
-      .limit(200),
+    // Solo las columnas necesarias para las estadísticas. Las fichas nunca salen del servidor.
     supabaseAdmin
       .from('registros_demograficos')
-      .select('*')
-      .order('creado_en', { ascending: false }),
+      .select('procedencia, rango_etario, motivo_visita, dias_estadia, gasto_diario, primera_visita, intencion_regreso'),
   ]);
 
-  if (resHitos.error || resVisitas.error || resFichas.error) {
+  if (resHitos.error || resFichas.error) {
     return NextResponse.json(
-      {
-        error:
-          resHitos.error?.message ||
-          resVisitas.error?.message ||
-          resFichas.error?.message,
-      },
+      { error: resHitos.error?.message || resFichas.error?.message },
       { status: 500 }
     );
   }
@@ -36,9 +36,20 @@ export async function GET() {
     lecturas_qr: (h.visitas_turista as { count?: number }[] | null)?.[0]?.count ?? 0,
   }));
 
+  const fichas = (resFichas.data ?? []) as FichaAnonima[];
+  const grupo =
+    pais === 'TODOS'
+      ? fichas
+      : fichas.filter((f) => normalizarPais(f.procedencia).toLowerCase() === pais.toLowerCase());
+
+  // El navegador recibe solo cifras agregadas, con el k-anonimato ya aplicado.
   return NextResponse.json({
+    kMin: K_MIN,
+    etiquetaProtegida: ETIQUETA_PROTEGIDA,
+    pais,
     hitos,
-    visitas: resVisitas.data ?? [],
-    fichas: resFichas.data ?? [],
+    paises: paisesParaFiltro(fichas),
+    totalGeneral: fichas.length >= K_MIN ? fichas.length : null,
+    resumen: resumirSeguro(grupo),
   });
 }
