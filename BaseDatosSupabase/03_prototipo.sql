@@ -43,17 +43,6 @@ CREATE POLICY "lectura publica insignias activas" ON insignias
   FOR SELECT TO anon, authenticated USING (activa = true);
 
 -- ---------------------------------------------------------------------
--- 3. USUARIOS DE DEMOSTRACIÓN con contraseñas reales (hash bcrypt, costo 12)
---    admin@ejemplo.cl      → Turismo#2026
---    recepcion@ejemplo.cl  → Prestador#2026
---    (cambiarlas antes de entregar el sistema al municipio)
--- ---------------------------------------------------------------------
-UPDATE usuarios SET hash_contrasena = '$2a$12$GWQaFbEw8.UKkCsBsGKadO58.uH6xAIkUu9JrP5CnQ7Z2kEJEaIXO'
- WHERE correo = 'admin@ejemplo.cl';
-UPDATE usuarios SET hash_contrasena = '$2a$12$nu6Js0cy9lYvL2hN0dNqGOiAEs9Du55NeddSClzQFsYh11CC8yMT6'
- WHERE correo = 'recepcion@ejemplo.cl';
-
--- ---------------------------------------------------------------------
 -- 4. CONTENIDO TURÍSTICO (textos, fotos y audios del prototipo de la Caro)
 -- ---------------------------------------------------------------------
 -- 4.1 Actualizar los dos hitos que ya existían (se mantienen sus IDs)
@@ -89,8 +78,7 @@ ON CONFLICT (codigo_qr) DO NOTHING;
 
 -- 4.3 Segunda ruta: Ruta del vino (con su insignia)
 INSERT INTO rutas_turisticas (creado_por, nombre, descripcion, categoria, distancia_km)
-SELECT id, 'Ruta del vino', 'Recorrido por viñas del Valle de Casablanca, reconocido por sus vinos de clima frío.', 'ENOTURISMO', 18.0
-FROM usuarios WHERE correo = 'admin@ejemplo.cl'
+VALUES (NULL, 'Ruta del vino', 'Recorrido por viñas del Valle de Casablanca, reconocido por sus vinos de clima frío.', 'ENOTURISMO', 18.0)
 ON CONFLICT (nombre) DO NOTHING;
 
 INSERT INTO puntos_interes (ruta_id, nombre, descripcion, latitud, longitud, imagen_url, audio_url, transcripcion, codigo_qr, orden)

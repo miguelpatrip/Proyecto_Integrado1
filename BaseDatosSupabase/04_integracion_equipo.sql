@@ -66,26 +66,11 @@ LEFT JOIN visitas_turista v ON v.hito_id = p.id
 GROUP BY p.id;
 
 -- ---------------------------------------------------------------------
--- 6. USUARIOS DE PRUEBA DEL PORTAL (los botones "QA" del login de Miguel)
---    admin@municipalidadcasablanca.cl → AdminCasablanca2026*
---    prestador@casablanca.cl          → Casablanca2026*   (Viña Casas del Bosque, RUT 76.543.210-3)
+-- 6. ESTABLECIMIENTO DE EJEMPLO PARA CONFIGURAR UNA CUENTA PRESTADOR
 -- ---------------------------------------------------------------------
 INSERT INTO establecimientos (rut, razon_social, tipo, localidad)
 VALUES ('76543210-3', 'Viña Casas del Bosque', 'VINA', 'Casablanca')
 ON CONFLICT (rut) DO NOTHING;
-
-INSERT INTO usuarios (rol_id, establecimiento_id, correo, hash_contrasena, nombre)
-SELECT r.id, NULL, 'admin@municipalidadcasablanca.cl',
-       '$2a$12$GXjslpBeQTrgwamzEX2rBege8wJu7itkVZV0j8S4rrQjbUGLobpv2', 'Oficina de Turismo'
-FROM roles r WHERE r.nombre = 'ADMINISTRADOR'
-ON CONFLICT (correo) DO NOTHING;
-
-INSERT INTO usuarios (rol_id, establecimiento_id, correo, hash_contrasena, nombre)
-SELECT r.id, e.id, 'prestador@casablanca.cl',
-       '$2a$12$VhhPpLGORp.6Kn9Az3dbuuLARf62qeNklu.Ri8dtGRKT8mNKSRTRa', 'Recepción Casas del Bosque'
-FROM roles r, establecimientos e
-WHERE r.nombre = 'PRESTADOR' AND e.rut = '76543210-3'
-ON CONFLICT (correo) DO NOTHING;
 
 -- ---------------------------------------------------------------------
 -- 7. PERMISOS de la API para lo nuevo (la vista y las columnas)

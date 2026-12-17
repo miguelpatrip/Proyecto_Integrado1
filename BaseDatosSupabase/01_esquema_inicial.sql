@@ -106,12 +106,8 @@ INSERT INTO roles (nombre, descripcion) VALUES
   ('PRESTADOR','Encargado de un establecimiento adherido: registra fichas demográficas');
 INSERT INTO establecimientos (rut, razon_social, tipo, localidad)
   VALUES ('76123456-0','Viña Ejemplo Casablanca','VINA','Lo Orozco');
-INSERT INTO usuarios (rol_id, correo, hash_contrasena, nombre, cargo, unidad_municipal) VALUES
-  ((SELECT id FROM roles WHERE nombre='ADMINISTRADOR'),'admin@ejemplo.cl','$2b$12$hashDeEjemploNoEsUnaClaveReal.................','Funcionario Turismo','Encargado de Turismo','Oficina de Turismo');
-INSERT INTO usuarios (rol_id, establecimiento_id, correo, hash_contrasena, nombre, telefono) VALUES
-  ((SELECT id FROM roles WHERE nombre='PRESTADOR'),(SELECT id FROM establecimientos WHERE rut='76123456-0'),'recepcion@ejemplo.cl','$2b$12$hashDeEjemploNoEsUnaClaveReal.................','Recepción Viña Ejemplo','+56912345678');
 INSERT INTO rutas_turisticas (creado_por, nombre, descripcion, categoria, distancia_km) VALUES
-  ((SELECT id FROM usuarios WHERE correo='admin@ejemplo.cl'),'Casco histórico','Recorrido por la plaza y los edificios patrimoniales de Casablanca','PATRIMONIO',2.5);
+  (NULL,'Casco histórico','Recorrido por la plaza y los edificios patrimoniales de Casablanca','PATRIMONIO',2.5);
 INSERT INTO puntos_interes (id, ruta_id, nombre, descripcion, latitud, longitud, imagen_url, audio_url, transcripcion, codigo_qr, orden) VALUES
   ('3f2b9c1e-8a4d-4f6b-9c2e-1a7d5e0b4c21',(SELECT id FROM rutas_turisticas WHERE nombre='Casco histórico'),'Plaza de Armas','Corazón histórico de la comuna',-33.319600,-71.408500,'hitos/plaza.webp','hitos/plaza.mp3','Transcripción del relato de la plaza','QR-CASCO-01',1),
   ('7a1c2d3e-4b5f-4a6b-8c9d-0e1f2a3b4c5d',(SELECT id FROM rutas_turisticas WHERE nombre='Casco histórico'),'Parroquia Santa Bárbara','Templo de la patrona de Casablanca',-33.319900,-71.409200,'hitos/parroquia.webp','hitos/parroquia.mp3','Transcripción del relato de la parroquia','QR-CASCO-02',2);
@@ -128,5 +124,11 @@ SELECT (SELECT id FROM establecimientos WHERE rut='76123456-0'), v.* FROM (VALUE
   ('Brasil',NULL,'DE_45_A_59','FEMENINO','GASTRONOMIA',true,true,4,'MAS_DE_100000',true),
   ('Brasil',NULL,'DE_45_A_59','MASCULINO','GASTRONOMIA',true,false,4,'MAS_DE_100000',true)
 ) AS v(pais, region, rango, sexo, motiv, primera, regreso, dias, gasto, consent);
-INSERT INTO auditoria (usuario_id, accion, entidad, entidad_id, detalle) VALUES
-  ((SELECT id FROM usuarios WHERE correo='admin@ejemplo.cl'),'CREAR','rutas_turisticas',(SELECT id FROM rutas_turisticas WHERE nombre='Casco histórico'),'{"origen":"carga inicial"}');
+INSERT INTO auditoria (usuario_id, accion, entidad, entidad_id, detalle)
+SELECT u.id, 'CREAR', 'rutas_turisticas',
+       (SELECT id FROM rutas_turisticas WHERE nombre='Casco histórico'),
+       '{"origen":"carga inicial"}'
+FROM usuarios u
+JOIN roles r ON r.id = u.rol_id
+WHERE r.nombre = 'ADMINISTRADOR' AND u.estado = 'ACTIVO'
+LIMIT 1;
