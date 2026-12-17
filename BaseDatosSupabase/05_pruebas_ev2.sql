@@ -38,9 +38,13 @@ INSERT INTO visitas_turista (hito_id, idioma, ip)
 VALUES ('3f2b9c1e-8a4d-4f6b-9c2e-1a7d5e0b4c21', 'es', '190.45.12.8');
 
 -- PRUEBA H · Datos semiestructurados con JSONB  (CAPTURA S12)
-INSERT INTO auditoria (usuario_id, accion, entidad, detalle) VALUES
-  ((SELECT id FROM usuarios WHERE correo='admin@ejemplo.cl'), 'EXPORTAR', 'fichas_demograficas',
-   '{"formato": "excel", "filtros": {"pais": "Chile", "desde": "2026-10-01", "hasta": "2026-10-31"}, "filas": 6}');
+INSERT INTO auditoria (usuario_id, accion, entidad, detalle)
+SELECT u.id, 'EXPORTAR', 'fichas_demograficas',
+       '{"formato": "excel", "filtros": {"pais": "Chile", "desde": "2026-10-01", "hasta": "2026-10-31"}, "filas": 6}'
+FROM usuarios u
+JOIN roles r ON r.id = u.rol_id
+WHERE r.nombre = 'ADMINISTRADOR' AND u.estado = 'ACTIVO'
+LIMIT 1;
 SELECT accion, entidad,
        detalle->>'formato'            AS formato,
        detalle->'filtros'->>'pais'    AS filtro_pais,

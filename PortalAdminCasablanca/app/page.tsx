@@ -10,24 +10,13 @@ export default function LoginPortalPage() {
   const [mostrarPass, setMostrarPass] = useState(false);
   const [error, setError] = useState('');
 
-  const cargarPrestador = () => {
-    setError('');
-    setCorreo('prestador@casablanca.cl');
-    setPassword('Casablanca2026*');
-  };
-
-  const cargarAdmin = () => {
-    setError('');
-    setCorreo('admin@municipalidadcasablanca.cl');
-    setPassword('AdminCasablanca2026*');
-  };
-const handleIniciarSesion = async (e: React.FormEvent) => {
+  const handleIniciarSesion = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
     const emailLimpio = correo.trim().toLowerCase();
     if (!emailLimpio || !password.trim()) {
-      setError('Ingresa un correo y contraseña o usa los botones de carga rápida.');
+      setError('Ingresa tu correo y contraseña.');
       return;
     }
 
@@ -82,7 +71,7 @@ const handleIniciarSesion = async (e: React.FormEvent) => {
                 required
                 value={correo}
                 onChange={(e) => setCorreo(e.target.value)}
-                placeholder="usuario@municipalidadcasablanca.cl"
+                placeholder="nombre@dominio.cl"
                 className="w-full bg-slate-100 border border-slate-300 rounded-xl px-4 py-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-800"
               />
             </div>
@@ -124,27 +113,6 @@ const handleIniciarSesion = async (e: React.FormEvent) => {
             </button>
           </form>
 
-          <div className="border-t border-slate-200 pt-4">
-            <p className="text-center text-xs font-bold uppercase tracking-wider text-slate-800 mb-3">
-              CARGAR CREDENCIALES DE PRUEBA (QA):
-            </p>
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={cargarPrestador}
-                className="bg-[#0b2559] hover:bg-blue-900 text-white text-xs font-bold py-3 px-2 rounded-xl transition"
-              >
-                1. Cargar Prestador Local
-              </button>
-              <button
-                type="button"
-                onClick={cargarAdmin}
-                className="bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs font-bold py-3 px-2 rounded-xl transition"
-              >
-                2. Cargar Admin Municipal
-              </button>
-            </div>
-          </div>
         </div>
       </div>
     </main>

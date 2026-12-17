@@ -40,6 +40,17 @@ No subas `.env.local` al repositorio.
 
 ---
 
+## Configuración de cuentas de acceso
+
+El portal no incluye credenciales precargadas en la pantalla de inicio. Después de configurar
+Supabase en `.env.local`, ejecuta `npm run usuarios:configurar` desde esta carpeta. El asistente
+crea o renueva una cuenta de **administrador municipal** y otra de **prestador local**, vinculando
+al prestador con un establecimiento activo mediante su RUT. Ingresa correos y contraseñas propios;
+las contraseñas se capturan ocultas y se almacenan únicamente como hashes bcrypt. Las cuentas
+antiguas de demostración no reutilizadas quedan desactivadas.
+
+---
+
 ## Stack Tecnológico
 
 * **Framework:** Next.js (App Router), React y TypeScript

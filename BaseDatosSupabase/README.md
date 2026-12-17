@@ -11,24 +11,23 @@ Esta carpeta tiene todos los scripts de la base de datos del proyecto. Las tres 
 
 | N° | Script | Qué hace |
 |---|---|---|
-| 1 | `01_esquema_inicial.sql` | Crea las 8 tablas, las restricciones (FK y CHECK), RLS y la vista `v_perfil_visitantes` (k-anonimato, grupos de 5 o más), y carga datos de prueba. |
+| 1 | `01_esquema_inicial.sql` | Crea las 8 tablas, las restricciones (FK y CHECK), RLS y la vista `v_perfil_visitantes` (k-anonimato, grupos de 5 o más), además de datos de ejemplo sin usuarios de acceso. |
 | 2 | `02_visitas_turista.sql` | Crea la tabla `visitas_turista` (sin IP ni datos personales) y la vista `v_visitas_por_hito`. |
-| 3 | `03_prototipo.sql` | Da los permisos a la API, crea las políticas RLS de lectura pública, pone las contraseñas bcrypt de los usuarios de prueba, carga 2 rutas con 8 hitos y genera datos para el dashboard. |
-| 4 | `04_integracion_equipo.sql` | Agrega lo que piden las otras apps: imagen de ruta, horario y relato por hito, motivación "Religioso", la vista `v_lecturas_por_hito`, rutas `/media/...` y los usuarios de prueba del Portal. |
+| 3 | `03_prototipo.sql` | Da los permisos a la API, crea las políticas RLS de lectura pública, carga 2 rutas con 8 hitos y genera datos para el dashboard. |
+| 4 | `04_integracion_equipo.sql` | Agrega lo que piden las otras apps: imagen de ruta, horario y relato por hito, motivación "Religioso", la vista `v_lecturas_por_hito` y rutas `/media/...`. |
 | — | `05_pruebas_ev2.sql` | Pruebas de la EV2 (k-anonimato, FK, CHECK, RESTRICT, JSONB). Se ejecutan **una por una**; las que dicen "debe dar ERROR" deben fallar. |
 
 Los scripts 3 y 4 se pueden ejecutar más de una vez sin duplicar datos.
 
-## Usuarios de prueba
+## Cuentas del portal
 
-| Rol | Correo | Contraseña |
-|---|---|---|
-| Administrador | `admin@ejemplo.cl` | `Turismo#2026` |
-| Administrador (Portal) | `admin@municipalidadcasablanca.cl` | `AdminCasablanca2026*` |
-| Prestador | `recepcion@ejemplo.cl` | `Prestador#2026` |
-| Prestador (Portal, Viña Casas del Bosque 76.543.210-3) | `prestador@casablanca.cl` | `Casablanca2026*` |
-
-> Estas contraseñas son solo de prueba. Hay que cambiarlas antes de entregar el sistema a la Municipalidad.
+Los scripts SQL ya no crean cuentas ni contraseñas de demostración. Para crear o renovar las
+cuentas del administrador municipal y del prestador local, configura primero las variables de
+Supabase en `PortalAdminCasablanca/.env.local` y ejecuta `npm run usuarios:configurar` desde esa
+carpeta. El asistente solicita los correos, nombres, RUT del establecimiento activo y las nuevas
+contraseñas en una terminal interactiva; las contraseñas se ocultan, se guardan solo como hashes
+bcrypt y no deben añadirse a SQL, archivos de entorno ni al repositorio. Las cuentas antiguas de
+demostración se desactivan al completar la configuración.
 
 ## Claves de conexión
 Cada app lee la base desde **su servidor** con estas variables, en `.env.local` (que **nunca** se sube a GitHub):
