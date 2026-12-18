@@ -2,25 +2,27 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { turistaApi } from "@/services";
 import type { Lugar } from "@/types/turista";
+import type { Idioma } from "@/types/turista";
 
 export default function ListaHitos() {
   const tc = useTranslations("comun");
+  const locale = useLocale() as Idioma;
   const [lugares, setLugares] = useState<Lugar[] | null>(null);
   const [error, setError] = useState(false);
 
   useEffect(() => {
     let activo = true;
     turistaApi
-      .listarLugares()
+      .listarLugares(locale)
       .then((r) => activo && setLugares(r.datos))
       .catch(() => activo && setError(true));
     return () => {
       activo = false;
     };
-  }, []);
+  }, [locale]);
 
   if (error) return <p role="alert" className="mt-4">{tc("sinDatos")}</p>;
   if (!lugares) return <p className="mt-4">{tc("cargando")}</p>;

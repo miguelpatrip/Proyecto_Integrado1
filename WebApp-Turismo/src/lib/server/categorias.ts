@@ -9,8 +9,26 @@ const NOMBRES: Record<string, string> = {
   RELIGIOSO: "Religioso",
 };
 
-export const nombreCategoria = (codigo: string) =>
-  NOMBRES[codigo] ?? codigo.charAt(0) + codigo.slice(1).toLowerCase().replace(/_/g, " ");
+const NOMBRES_EN: Record<string, string> = {
+  PATRIMONIO: "Heritage",
+  ENOTURISMO: "Wineries",
+  GASTRONOMIA: "Gastronomy",
+  NATURALEZA: "Nature",
+  PLAYAS: "Beaches",
+  TURISMO_RURAL: "Rural tourism",
+  RELIGIOSO: "Religious",
+  Patrimonio: "Heritage",
+  Viñedos: "Wineries",
+  Gastronomía: "Gastronomy",
+  Naturaleza: "Nature",
+  Playas: "Beaches",
+  "Turismo rural": "Rural tourism",
+  Religioso: "Religious",
+};
+
+export const nombreCategoria = (codigo: string, idioma: "es" | "en" = "es") =>
+  (idioma === "en" ? NOMBRES_EN[codigo] : NOMBRES[codigo])
+  ?? codigo.charAt(0) + codigo.slice(1).toLowerCase().replace(/_/g, " ");
 
 /** "09:00:00" (TIME de PostgreSQL) → "09:00" */
 export const horaCorta = (t: string | null) => (t ? t.slice(0, 5) : null);

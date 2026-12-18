@@ -2,29 +2,31 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ButtonLink } from "@/components/ui/Button";
 import { ChevronRight } from "@/components/ui/Icons";
 import Imagen from "@/components/ui/Imagen";
 import { turistaApi } from "@/services";
 import type { RutaResumen } from "@/types/turista";
+import type { Idioma } from "@/types/turista";
 
 export default function RutasRecomendadas() {
   const t = useTranslations("inicio");
   const tc = useTranslations("comun");
+  const locale = useLocale() as Idioma;
   const [rutas, setRutas] = useState<RutaResumen[] | null>(null);
   const [error, setError] = useState(false);
 
   useEffect(() => {
     let activo = true;
     turistaApi
-      .listarRutas()
+      .listarRutas(locale)
       .then((r) => activo && setRutas(r.datos))
       .catch(() => activo && setError(true));
     return () => {
       activo = false;
     };
-  }, []);
+  }, [locale]);
 
   return (
     <section aria-labelledby="titulo-rutas" className="mx-9 flex flex-col items-center gap-8 py-8">

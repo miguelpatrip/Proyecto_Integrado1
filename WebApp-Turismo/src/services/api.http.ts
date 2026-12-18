@@ -1,5 +1,5 @@
 import { SinDatosError, type TuristaApi } from "./contrato";
-import type { FichaHito, Lugar, Respuesta, RutaResumen } from "@/types/turista";
+import type { FichaHito, Idioma, Lugar, Respuesta, RutaResumen } from "@/types/turista";
 
 const TIMEOUT_MS = 2000; // RNF1: si la API no responde en 2 s se usa la copia local
 
@@ -32,14 +32,14 @@ async function leer<T>(url: string, claveCache: string): Promise<Respuesta<T> | 
 }
 
 export const apiHttp: TuristaApi = {
-  async listarRutas() {
-    return (await leer<RutaResumen[]>("/api/rutas", "ct:rutas"))!;
+  async listarRutas(idioma: Idioma) {
+    return (await leer<RutaResumen[]>(`/api/rutas?lang=${idioma}`, `ct:rutas:${idioma}`))!;
   },
-  async listarLugares() {
-    return (await leer<Lugar[]>("/api/hitos", "ct:lugares"))!;
+  async listarLugares(idioma: Idioma) {
+    return (await leer<Lugar[]>(`/api/hitos?lang=${idioma}`, `ct:lugares:${idioma}`))!;
   },
   async obtenerFicha(id, idioma) {
-    return leer<FichaHito>(`/api/hitos/${encodeURIComponent(id)}?lang=${idioma}`, `ct:ficha:${id}`);
+    return leer<FichaHito>(`/api/hitos/${encodeURIComponent(id)}?lang=${idioma}`, `ct:ficha:${idioma}:${id}`);
   },
   async registrarVisita(visita) {
     // Workbox deja la petición en cola (Background Sync) si no hay señal

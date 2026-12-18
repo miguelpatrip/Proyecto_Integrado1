@@ -1,24 +1,40 @@
 import type { TuristaApi } from "./contrato";
-import type { FichaHito, Lugar, RutaResumen } from "@/types/turista";
+import type { FichaHito, Idioma, Lugar, RutaResumen } from "@/types/turista";
 
 // ───────────────────────────────────────────────────────────────────────────────
 // DATOS DE EJEMPLO para desarrollar sin backend. Los nombres de las rutas y del
 // primer hito vienen de los wireframes de Figma; coordenadas y el resto son ilustrativos.
 // ───────────────────────────────────────────────────────────────────────────────
 
-type HitoMock = Omit<FichaHito, "ruta" | "siguienteHitoId" | "orden"> & { horario: Lugar["horario"] };
+type HitoMock = Omit<FichaHito, "ruta" | "siguienteHitoId" | "orden"> & {
+  horario: Lugar["horario"];
+  nombreEn?: string;
+  descripcionEn?: string;
+};
+type RutaMock = Omit<RutaResumen, "hitoIds"> & {
+  hitos: HitoMock[];
+  nombreEn: string;
+  descripcionEn: string;
+  premioEn: { titulo: string; descripcion: string } | null;
+};
 
-const RUTAS: (Omit<RutaResumen, "hitoIds"> & { hitos: HitoMock[] })[] = [
+const RUTAS: RutaMock[] = [
   {
     id: "ruta-casco-historico",
     nombre: "Casco histórico",
+    nombreEn: "Historic district",
     descripcion: "Recorre el centro de Casablanca",
+    descripcionEn: "Walk through the heart of Casablanca",
     categoria: "Patrimonio",
     distanciaKm: 1.2,
     imagenUrl: "/images/rutas/casco-historico.svg",
     premio: {
       titulo: "Descuento en restaurantes",
       descripcion: "Completa la ruta de “Casco histórico” y gana un descuento para comer en nuestros locales adheridos",
+    },
+    premioEn: {
+      titulo: "Restaurant discount",
+      descripcion: "Complete the “Historic district” route and get a discount at our participating restaurants",
     },
     hitos: [
       {
@@ -67,11 +83,14 @@ const RUTAS: (Omit<RutaResumen, "hitoIds"> & { hitos: HitoMock[] })[] = [
   {
     id: "ruta-vinedos",
     nombre: "Viñedos del valle",
+    nombreEn: "Valley vineyards",
     descripcion: "El refugio vitivinícola con mayor proyección del país",
+    descripcionEn: "The country's most prominent wine-country retreat",
     categoria: "Viñedos",
     distanciaKm: 8.1,
     imagenUrl: "/images/rutas/vinedos-del-valle.svg",
     premio: null,
+    premioEn: null,
     hitos: Array.from({ length: 5 }, (_, i) => ({
       id: `hito-vinedo-${i + 1}`,
       nombre: `Viñedo de ejemplo ${i + 1}`,
@@ -86,11 +105,14 @@ const RUTAS: (Omit<RutaResumen, "hitoIds"> & { hitos: HitoMock[] })[] = [
   {
     id: "ruta-quintay",
     nombre: "Del faro a las playas",
+    nombreEn: "From the lighthouse to the beaches",
     descripcion: "Conoce las maravillas de Quintay",
+    descripcionEn: "Discover the wonders of Quintay",
     categoria: "Gastronomía",
     distanciaKm: 3.5,
     imagenUrl: "/images/rutas/del-faro-a-las-playas.svg",
     premio: null,
+    premioEn: null,
     hitos: Array.from({ length: 5 }, (_, i) => ({
       id: `hito-quintay-${i + 1}`,
       nombre: `Punto de Quintay ${i + 1}`,
@@ -104,43 +126,52 @@ const RUTAS: (Omit<RutaResumen, "hitoIds"> & { hitos: HitoMock[] })[] = [
   },
 ];
 
-function construirFicha(rutaIdx: number, hitoIdx: number): FichaHito {
+function construirFicha(rutaIdx: number, hitoIdx: number, idioma: Idioma): FichaHito {
   const ruta = RUTAS[rutaIdx];
   const { horario: _horario, ...h } = ruta.hitos[hitoIdx];
   void _horario;
+  const ingles = idioma === "en";
   return {
     ...h,
+    nombre: ingles ? h.nombreEn ?? h.nombre : h.nombre,
+    descripcion: ingles ? h.descripcionEn ?? h.descripcion : h.descripcion,
     orden: hitoIdx + 1,
-    ruta: { id: ruta.id, nombre: ruta.nombre, totalHitos: ruta.hitos.length },
+    ruta: { id: ruta.id, nombre: ingles ? ruta.nombreEn : ruta.nombre, totalHitos: ruta.hitos.length },
     siguienteHitoId: ruta.hitos[hitoIdx + 1]?.id ?? null,
   };
 }
 
 export const apiMock: TuristaApi = {
-  async listarRutas() {
-    const datos: RutaResumen[] = RUTAS.map(({ hitos, ...r }) => ({ ...r, hitoIds: hitos.map((h) => h.id) }));
+  async listarRutas(idioma: Idioma) {
+    const datos: RutaResumen[] = RUTAS.map(({ hitos, nombreEn, descripcionEn, premioEn, ...r }) => ({
+      ...r,
+      nombre: idioma === "en" ? nombreEn : r.nombre,
+      descripcion: idioma === "en" ? descripcionEn : r.descripcion,
+      premio: idioma === "en" ? premioEn : r.premio,
+      hitoIds: hitos.map((h) => h.id),
+    }));
     return { datos, desdeCache: false };
   },
-  async listarLugares() {
+  async listarLugares(idioma: Idioma) {
     const datos: Lugar[] = RUTAS.flatMap((r) =>
       r.hitos.map((h) => ({
         id: h.id,
-        nombre: h.nombre,
+        nombre: idioma === "en" ? h.nombreEn ?? h.nombre : h.nombre,
         imagenUrl: h.imagenUrl,
         latitud: h.latitud,
         longitud: h.longitud,
         rutaId: r.id,
-        rutaNombre: r.nombre,
+        rutaNombre: idioma === "en" ? r.nombreEn : r.nombre,
         categoria: r.categoria,
         horario: h.horario,
       })),
     );
     return { datos, desdeCache: false };
   },
-  async obtenerFicha(id) {
+  async obtenerFicha(id, idioma) {
     for (let r = 0; r < RUTAS.length; r++) {
       const h = RUTAS[r].hitos.findIndex((x) => x.id === id);
-      if (h >= 0) return { datos: construirFicha(r, h), desdeCache: false };
+      if (h >= 0) return { datos: construirFicha(r, h, idioma), desdeCache: false };
     }
     return null;
   },
