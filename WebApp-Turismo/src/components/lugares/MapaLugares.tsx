@@ -4,7 +4,7 @@ import "leaflet/dist/leaflet.css";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type * as Leaflet from "leaflet";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import AlertDialog from "@/components/ui/AlertDialog";
 import { Button } from "@/components/ui/Button";
 import { ArrowLongUpRight, Location, Navigation, SearchCircle } from "@/components/ui/Icons";
@@ -12,6 +12,7 @@ import Imagen from "@/components/ui/Imagen";
 import { PLAZA_DE_ARMAS, distanciaMetros, enlaceComoLlegar, estadoApertura, formatearDistancia } from "@/lib/geo";
 import { turistaApi } from "@/services";
 import type { Lugar } from "@/types/turista";
+import type { Idioma } from "@/types/turista";
 
 const FILTROS = ["todos", "patrimonio", "vinedos", "gastronomia"] as const;
 type Filtro = (typeof FILTROS)[number];
@@ -25,6 +26,7 @@ const PIN_SVG =
 export default function MapaLugares() {
   const t = useTranslations("lugares");
   const tc = useTranslations("comun");
+  const locale = useLocale() as Idioma;
   const rutaParam = useSearchParams().get("ruta");
 
   const contenedor = useRef<HTMLDivElement>(null);
@@ -68,13 +70,13 @@ export default function MapaLugares() {
   useEffect(() => {
     let activo = true;
     turistaApi
-      .listarLugares()
+      .listarLugares(locale)
       .then((r) => activo && setLugares(r.datos))
       .catch(() => activo && setError(true));
     return () => {
       activo = false;
     };
-  }, []);
+  }, [locale]);
 
   // Ubicación voluntaria: solo se usa en el navegador y nunca se envía al servidor
   const pedirUbicacion = useCallback(() => {

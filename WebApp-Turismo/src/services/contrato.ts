@@ -6,9 +6,9 @@ import type { FichaHito, Idioma, Lugar, Respuesta, RutaResumen, VisitaPendiente 
  */
 export interface TuristaApi {
   /** GET /api/rutas */
-  listarRutas(): Promise<Respuesta<RutaResumen[]>>;
+  listarRutas(idioma: Idioma): Promise<Respuesta<RutaResumen[]>>;
   /** GET /api/hitos */
-  listarLugares(): Promise<Respuesta<Lugar[]>>;
+  listarLugares(idioma: Idioma): Promise<Respuesta<Lugar[]>>;
   /** GET /api/hitos/[id]?lang=es|en · devuelve null si el hito no existe o está inactivo (404) */
   obtenerFicha(id: string, idioma: Idioma): Promise<Respuesta<FichaHito> | null>;
   /** POST /api/visitas · solo para visitas leídas desde la copia local (modo sin conexión) */

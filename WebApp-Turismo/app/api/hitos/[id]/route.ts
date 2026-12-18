@@ -19,7 +19,7 @@ export async function GET(request: Request, contexto: { params: { id: string } }
     const idioma = idiomaSchema.catch("es").parse(new URL(request.url).searchParams.get("lang"));
 
     const repo = new TuristaRepository();
-    const encontrado = await repo.obtenerFicha(id.data);
+    const encontrado = await repo.obtenerFicha(id.data, idioma);
     if (!encontrado) return json(404, { error: "Código no reconocido" });
 
     // La visita se registra en paralelo: si falla, el turista igual ve su ficha.

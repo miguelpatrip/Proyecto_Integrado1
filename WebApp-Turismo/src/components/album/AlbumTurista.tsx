@@ -1,16 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Bowl } from "@/components/ui/Icons";
 import { borrarProgreso, canjear, completadosEn, estaCanjeado } from "@/lib/progreso";
 import { turistaApi } from "@/services";
 import type { RutaResumen } from "@/types/turista";
+import type { Idioma } from "@/types/turista";
 
 export default function AlbumTurista() {
   const t = useTranslations("album");
   const tc = useTranslations("comun");
+  const locale = useLocale() as Idioma;
   const [rutas, setRutas] = useState<RutaResumen[] | null>(null);
   const [error, setError] = useState(false);
   const [, setVersion] = useState(0); // fuerza releer el progreso local tras canjear o borrar
@@ -19,13 +21,13 @@ export default function AlbumTurista() {
   useEffect(() => {
     let activo = true;
     turistaApi
-      .listarRutas()
+      .listarRutas(locale)
       .then((r) => activo && setRutas(r.datos))
       .catch(() => activo && setError(true));
     return () => {
       activo = false;
     };
-  }, []);
+  }, [locale]);
 
   function borrar() {
     if (!window.confirm(t("confirmarBorrar"))) return;
